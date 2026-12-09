@@ -25,7 +25,7 @@ from geonode.documents.models import Document
 from geonode.resource.manager import resource_manager
 from geonode.resource.utils import resourcebase_post_save
 
-from . import vocab
+from . import thumbnails, vocab
 from .extract import Product
 from .models import Emergency, MapFile, MapSeries, MapVersion
 
@@ -285,7 +285,7 @@ def publish(product: Product, loaded_by=None, dry_run=False):
         resourcebase_post_save(doc.get_real_instance())
         resource_manager.set_permissions(None, instance=doc, permissions=None, created=True)  # owner and defaults first
         apply_permissions(doc, product.is_public)
-        resource_manager.set_thumbnail(doc.uuid, instance=doc, overwrite=False)
+        thumbnails.set_full_thumbnail(doc, primary_path)
         refresh_series(series)
         return mv, action
     finally:
