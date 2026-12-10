@@ -47,11 +47,24 @@ python manage.py mapaction_import_ckan --mirror /path/to/ckan-mirror [--shard 1/
 python manage.py mapaction_import_zip product.zip [--apply]
 python manage.py mapaction_apply_permissions             # Public -> anyone; others -> signed-in users
 python manage.py mapaction_purge --emergency <code> [--apply]
+python manage.py mapaction_fix_extents [--emergency <code>] [--apply]   # recompute extents of loaded maps, dry run without --apply
 ```
+
+## Map extents
+
+The catalogue's extent filter matches the extent of each document, set at load time from the first source that works:
+
+1. The `xmin/xmax/ymin/ymax` fields of the product XML. Degrees are taken as they are; UTM ("UTM Zone 36 S") and
+   Web Mercator corners are converted to longitude/latitude. Any other projection is not understood and is skipped.
+2. The combined extent of the map's countries (GeoNode regions), with a warning in the load report.
+3. The whole world, as a last resort. It is always written, so a new version never keeps the extent of the one it replaces.
+
+`mapaction_fix_extents` redoes this for maps already loaded, from the XML fields kept in each version's metadata. It lists
+every map whose extent changes (old, new, and which source) and only saves them with `--apply`.
 
 ## Running the commands without shell access
 
-All seven commands are listed in `MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP`, so a GeoNode administrator can run them
+All eight commands are listed in `MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP`, so a GeoNode administrator can run them
 through the management API instead of a shell in the container:
 
 ```bash

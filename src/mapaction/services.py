@@ -171,6 +171,18 @@ def _sha256(path: Path):
 
 # ---------------------------------------------------------------- publish
 
+WORLD = [-180, -90, 180, 90]
+
+
+def fallback_extent(regions):
+    """Union [x0, y0, x1, y1] of the regions' boxes, or None when none of them has one."""
+    boxes = [(r.bbox_x0, r.bbox_y0, r.bbox_x1, r.bbox_y1) for r in regions if None not in (r.bbox_x0, r.bbox_y0, r.bbox_x1, r.bbox_y1)]
+    if not boxes:
+        return None
+    x0, y0, x1, y1 = zip(*boxes)
+    return [float(min(x0)), float(min(y0)), float(max(x1)), float(max(y1))]
+
+
 def describe(doc: Document, product: Product, emergency, regions, owner):
     doc.title = product.display_title[:255]
     doc.abstract = product.summary or product.title
@@ -185,8 +197,13 @@ def describe(doc: Document, product: Product, emergency, regions, owner):
     doc.metadata_author = owner
     doc.poc = owner
     doc.advertised = True
-    if product.bbox:
-        doc.set_bbox_polygon(product.bbox, "EPSG:4326")
+    bbox = product.bbox
+    if not bbox:
+        bbox = fallback_extent(regions)
+        if bbox:
+            product.warnings.append(f"no usable extent in the XML: using the extent of {', '.join(r.name for r in regions)}")
+    # always set, so a replaced version never keeps the extent of the old one
+    doc.set_bbox_polygon(bbox or WORLD, "EPSG:4326")
     doc.save()
     doc.regions.set(regions)
     kws = []

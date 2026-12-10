@@ -90,6 +90,10 @@ def utm_to_lonlat(e, n, zone, north):
     return math.degrees(lon) + (zone * 6 - 183), math.degrees(lat)
 
 
+def mercator_to_lonlat(x, y, radius=6378137.0):
+    return math.degrees(x / radius), math.degrees(2 * math.atan(math.exp(y / radius)) - math.pi / 2)
+
+
 def extent(md):
     """[minx, miny, maxx, maxy] in degrees, or None (with a reason) when it cannot be trusted."""
     try:
@@ -104,6 +108,9 @@ def extent(md):
         pts = [utm_to_lonlat(x, y, int(m[1]), m[2].upper() == "N") for x in (x0, x1) for y in (y0, y1)]
         lons, lats = zip(*pts)
         x0, x1, y0, y1 = min(lons), max(lons), min(lats), max(lats)
+    elif re.search(r"web[_ ]?mercator|pseudo[_ -]?mercator|3857|900913|102100", proj, re.I):
+        x0, y0 = mercator_to_lonlat(x0, y0)
+        x1, y1 = mercator_to_lonlat(x1, y1)
     elif not (abs(x0) <= 180 and abs(x1) <= 180 and abs(y0) <= 90 and abs(y1) <= 90):
         return None, f"projection not understood: {proj or 'empty'}"
     if not (-180 <= x0 and x1 <= 180 and -90 <= y0 and y1 <= 90):
