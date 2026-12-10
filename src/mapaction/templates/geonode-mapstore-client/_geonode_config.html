@@ -30,6 +30,7 @@ window.__GEONODE_CONFIG__.overrideLocalConfig = function(localConfig, _) {
         { label: 'Latest version', type: 'link', href: g('mapaction.latest_url'),
           value: "{context.get(state('gnResourceData'), 'mapaction.latest_url') ? 'Open the latest version' : ''}" },
         { label: 'Product type', type: 'text', value: g('mapaction.product_type') },
+        { label: 'Pages', type: 'text', value: g('mapaction.pages_summary') },
         { label: 'Themes', type: 'text', value: g('mapaction.themes') },
         { label: 'Hazard', type: 'text', value: g('mapaction.emergency.hazard') },
         { labelId: 'gnviewer.regions', type: 'query', value: g('regions'), valueKey: 'name', pathname: '/',
