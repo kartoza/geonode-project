@@ -24,6 +24,7 @@ from django.views.generic.base import RedirectView
 from geonode.urls import urlpatterns
 
 from kartoza_geonode.models.preferences import SitePreferences
+from mapaction.facets import GetListedFacetView, ListedFacetsView
 
 
 class SitePreferencesRedirectView(RedirectView):
@@ -45,4 +46,7 @@ urlpatterns = i18n_patterns(
     )
 ) + [
     path("mapaction/", include("mapaction.urls")),
+    # same names as GeoNode's routes; these hide unadvertised resources from facet counts like the list does
+    path("api/v2/facets", ListedFacetsView.as_view(), name="list_facets"),
+    path("api/v2/facets/<facet>", GetListedFacetView.as_view(), name="get_facet"),
 ] + urlpatterns
