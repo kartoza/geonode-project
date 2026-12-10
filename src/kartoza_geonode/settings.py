@@ -187,6 +187,7 @@ MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP = set(MANAGEMENT_COMMANDS_EXPOSED_OVER_HTT
     "mapaction_import_zip",
     "mapaction_apply_permissions",
     "mapaction_purge",
+    "mapaction_fix_extents",
 }
 
 # Catalogue filters: MapAction's thesauri (Emergency, Hazard, Theme, Product type, Language) and Country.
