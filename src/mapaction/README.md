@@ -21,7 +21,8 @@ newer one with a GeoNode `LinkedResource`.
   (staff or users with `base.add_resourcebase`)
 - Catalogue filters for Emergency, Country, Hazard, Theme, Product type, and Language (thesauri + `FACET_PROVIDERS`)
 - Map, Downloads, and Versions tabs on the document page (via `_geonode_config.html` and a `mapaction`
-  field on the v2 API)
+  field on the v2 API). Map series list every page by name, on the document's Downloads tab and the
+  emergency page.
 - MapAction header, footer, and colours. The app's `templates/geonode-mapstore-client/` replace the Kartoza
   snippets with the same names (`apps.py` moves this app's templates first), so no Kartoza file is edited.
 
