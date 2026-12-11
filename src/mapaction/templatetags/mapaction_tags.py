@@ -8,7 +8,7 @@ def mapaction_left_menu():
     """Replaces GeoNode's left menu (All resources, Datasets, Maps, Documents, GeoStories, Dashboards)."""
     return [
         {"type": "link", "href": "/mapaction/emergencies/", "label": "Emergencies"},
-        {"type": "link", "href": "/catalogue/#/search/?f=document", "label": "All maps"},
+        {"type": "link", "href": "/catalogue/#/search/", "label": "All maps"},
         {"type": "link", "href": "https://mapaction.org", "label": "MapAction.org", "target": "_blank"},
     ]
 

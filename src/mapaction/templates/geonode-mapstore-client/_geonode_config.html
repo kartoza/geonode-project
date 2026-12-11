@@ -80,4 +80,28 @@ window.__GEONODE_CONFIG__.overrideLocalConfig = function(localConfig, _) {
     return localConfig;
 };
 </script>
+<script>
+// The client fetches labels only for facets it already knows, so filter changes from the URL leave the panel blank
+(function() {
+    if (location.pathname.indexOf('/catalogue/') !== 0) { return; }
+    var isSearch = function() { return /^#?\/?((search|all)\/?)?$/.test(location.hash.split('?')[0]); };
+    var filterPart = function() {
+        var q = location.hash.split('?')[1] || '';
+        return Array.from(new URLSearchParams(q)).filter(function(kv) { return ['sort', 'page', 'd'].indexOf(kv[0]) < 0; })
+            .map(function(kv) { return kv.join('='); }).sort().join('&');
+    };
+    var last = isSearch() ? filterPart() : null, panelTime = 0;
+    var mark = function(e) {
+        if (e.target.closest && e.target.closest('.gn-filter-form')) { panelTime = Date.now(); }
+    };
+    document.addEventListener('pointerdown', mark, true);
+    document.addEventListener('keydown', mark, true);
+    window.addEventListener('hashchange', function() {
+        if (!isSearch()) { return; }
+        var now = filterPart();
+        if (last !== null && now !== last && Date.now() - panelTime > 2000) { window.location.reload(); }
+        last = now;
+    });
+})();
+</script>
 {% endblock %}
