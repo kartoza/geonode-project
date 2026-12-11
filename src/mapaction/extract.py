@@ -262,7 +262,7 @@ def from_zip(name: str, members: dict) -> Product:
     xml_name = next(n for n in members if n.lower().endswith(".xml"))
     root = ET.fromstring(members[xml_name].decode("utf-8-sig")).find("mapdata")
     if root is None:
-        raise ValueError(f"{xml_name}: no <mapdata>")
+        raise ValueError(f"{xml_name} has no <mapdata> element inside <mapdoc>")
     md = {c.tag: (c.text or "").strip() for c in root if c.tag != "themes"}
     md["themes"] = [(t.text or "").strip() for t in root.findall("themes/theme")]
     p = Product(source="zip", source_id=name, emergency_code=md.get("operationID", "").strip())

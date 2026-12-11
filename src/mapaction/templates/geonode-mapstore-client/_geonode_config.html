@@ -59,14 +59,18 @@ window.__GEONODE_CONFIG__.overrideLocalConfig = function(localConfig, _) {
         if (plugin.name !== 'ResourcesGrid' || !plugin.cfg) { return; }
         var cfg = plugin.cfg;
         cfg.detailsTabs = mapActionTabs(cfg.detailsTabs);
-        var uploadMenu = cfg.documentsPage && cfg.documentsPage.menuItems;
+        var uploadMenu = ((cfg.documentsPage && cfg.documentsPage.menuItems) || []).map(function(item) {
+            // Same permission rule as GeoNode's "New"; the target is MapAction's ZIP upload page
+            return Object.assign({}, item, { label: 'Upload maps (ZIP)', labelId: undefined, href: '/mapaction/upload/' });
+        });
         ['allPage', 'documentsPage'].forEach(function(page) {
             if (cfg[page]) {
                 cfg[page].filtersFormItems = filtersFormItems;
-                if (uploadMenu) { cfg[page].menuItems = uploadMenu; }
+                if (uploadMenu.length) { cfg[page].menuItems = uploadMenu; }
             }
         });
         cfg.filtersFormItems = filtersFormItems;
+        if (uploadMenu.length) { cfg.menuItems = uploadMenu; }
         // Numbered pages (as on CKAN) instead of endless scrolling, so the footer is reachable
         cfg.pagination = true;
     });
