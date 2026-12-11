@@ -18,7 +18,8 @@ newer one with a GeoNode `LinkedResource`.
 
 - `/mapaction/emergencies/`: map and timeline of emergencies, each with its latest maps and downloads
 - `/mapaction/emergencies/<code>/upload/` and `/mapaction/upload/`: upload ArcGIS add-on product ZIPs
-  (staff or users with `base.add_resourcebase`)
+  (staff or users with `base.add_resourcebase`). The page explains the ZIP and XML fields (`#zip-guide`) and is
+  the target of the catalogue's "New" button (set in `_geonode_config.html`)
 - Catalogue filters for Emergency, Country, Hazard, Theme, Product type, and Language (thesauri + `FACET_PROVIDERS`)
 - Map, Downloads, and Versions tabs on the document page (via `_geonode_config.html` and a `mapaction`
   field on the v2 API)

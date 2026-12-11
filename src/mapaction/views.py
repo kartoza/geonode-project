@@ -4,6 +4,7 @@ from django.db.models import Count, Q
 from guardian.utils import get_anonymous_user
 from django.http import FileResponse, Http404, HttpResponseRedirect
 import zipfile
+import xml.etree.ElementTree as ET
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -147,6 +148,9 @@ def product_upload(request, code=None):
                         p = extract.from_zip(name, members)
                         exists = services.existing_version(p)
                         mv, action = services.publish(p, loaded_by=request.user, dry_run=check_only)
+                        if action.startswith("skip: no PDF"):
+                            p.warnings.append("The ZIP has no PDF or JPG for this map (the XML names the PDF in pdffilename).")
+                            action = "error"
                         if check_only and action == "would load":
                             action = "would replace the existing record" if exists else (
                                 "would add a new version" if services.has_series(p) else "would create a new map")
@@ -157,10 +161,12 @@ def product_upload(request, code=None):
                         if emergency and p.emergency_code != emergency.code:
                             row["warnings"] = [f"this ZIP belongs to {p.emergency_code or 'no emergency'}, not {emergency.code}"] + row["warnings"]
                     except Exception as e:  # report per product, keep going
-                        row.update(action="error", warnings=[str(e)])
+                        if isinstance(e, ET.ParseError):
+                            e = f"the XML file is not well-formed ({e})"
+                        row.update(action="error", warnings=[f"{e}"])
                     results.append(row)
                 if not results:
-                    error = "No product found: the ZIP has no XML metadata (and no product ZIPs inside)."
+                    error = "No product found: the ZIP has no XML file, and no product ZIP with one inside."
             except zipfile.BadZipFile:
                 error = "That file is not a valid ZIP."
     return render(request, "mapaction/upload.html", {
