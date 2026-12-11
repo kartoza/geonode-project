@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from . import vocab
 
 SHEET_RE = re.compile(r"-mapbook-(?P<label>.+?)-\d+dpi\.pdf$", re.I)
+CODE_IN_NAME_RE = re.compile(r"^(\d{4}-[a-z]{3}-\d{2,3})-ma\d", re.I)
 
 
 @dataclass
@@ -37,6 +38,7 @@ class Product:
     emergency_title: str = ""
     emergency_description: str = ""
     emergency_image: str = ""
+    emergency_match: str = ""  # how a package with no CKAN event group got its emergency: name | glide
     map_number: str = ""
     version: int = 1
     title: str = ""
@@ -179,7 +181,7 @@ def _fill(p: Product, md: dict, filenames=()):
     p.countries = [c for c in [vocab.clean(md.get("countries"))] if c]
     p.location = vocab.clean(md.get("location"))
     p.languages = vocab.languages(md.get("language-iso2") or md.get("language_iso2"), md.get("language"))
-    p.glide = vocab.glide(md.get("glideno") or md.get("glidenumber") or md.get("Glide") or md.get("glide-num"))
+    p.glide = _glide(md)
     p.created = created_at(md)
     p.bbox, why = extent(md)
     if why:
@@ -210,7 +212,48 @@ def _norm_extras(extras):
     return out
 
 
-def from_ckan(pkg: dict, mirror_root: pathlib.Path) -> Product:
+def _glide(md):
+    return vocab.glide(md.get("glideno") or md.get("glidenumber") or md.get("Glide") or md.get("glide-num"))
+
+
+def emergency_index(packages):
+    """Known events (code -> title, description, image) and which events each GLIDE number belongs to."""
+    events, by_glide = {}, {}
+    for pkg in packages:
+        glide = _glide(_norm_extras(pkg.get("extras")))
+        for g in pkg.get("groups") or []:
+            if g.get("type") != "event":
+                continue
+            events.setdefault(g["name"], {"title": (g.get("title") or g.get("display_name") or "").strip(),
+                                          "description": g.get("description", ""), "image": g.get("image_display_url", "")})
+            if glide:
+                by_glide.setdefault(glide, set()).add(g["name"])
+    return {"events": events, "glide": by_glide}
+
+
+def _resolve_emergency(pkg, glide, index):
+    """(code, title, description, image, how, warning) for a package with no event group, or None."""
+    events = (index or {}).get("events", {})
+    m = CODE_IN_NAME_RE.match(pkg["name"])
+    if m:
+        code = m[1].lower()
+        how, why = "name", f"emergency {code} taken from the package name"
+    else:
+        codes = (index or {}).get("glide", {}).get(glide, ())
+        if len(codes) != 1:
+            return None
+        code = next(iter(codes))
+        how, why = "glide", f"matched to {code} by GLIDE {glide}"
+    ev = events.get(code)
+    if not ev:
+        place = next((g for g in pkg.get("groups") or [] if g.get("type") == "location"), {})
+        place = (place.get("title") or "").strip()
+        title = ": ".join(x for x in (vocab.hazard(glide), place) if x) or code
+        ev = {"title": title, "description": "", "image": ""}
+    return code, ev["title"], ev["description"], ev["image"], how, f"no emergency group in CKAN; {why}"
+
+
+def from_ckan(pkg: dict, mirror_root: pathlib.Path, index: dict | None = None) -> Product:
     md = _norm_extras(pkg.get("extras"))
     events = [g for g in pkg.get("groups") or [] if g.get("type") == "event"]
     ev = events[0] if events else {}
@@ -220,8 +263,13 @@ def from_ckan(pkg: dict, mirror_root: pathlib.Path) -> Product:
                 title=(pkg.get("title") or "").strip(), summary=(pkg.get("notes") or "").strip())
     if len(events) > 1:
         p.warnings.append(f"{len(events)} emergencies; using {ev.get('name')}")
-    if not events:
-        # ~140 records (country map packs, remote mapping…) have no emergency. Group them by the scope in their
+    found = None if events else _resolve_emergency(pkg, _glide(md), index)
+    if found:
+        (p.emergency_code, p.emergency_title, p.emergency_description, p.emergency_image,
+         p.emergency_match, why) = found
+        p.warnings.append(why)
+    elif not events:
+        # ~125 records (country map packs, remote mapping…) have no emergency. Group them by the scope in their
         # CKAN name ("bdi-ma001-v1" -> "bdi"), titled from their location group, so map numbers don't collide.
         m = re.match(r"^(?P<scope>.+?)-ma\d+", pkg["name"], re.I)
         place = next((g for g in pkg.get("groups") or [] if g.get("type") == "location"), {})

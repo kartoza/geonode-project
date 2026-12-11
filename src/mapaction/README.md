@@ -49,6 +49,8 @@ python manage.py mapaction_apply_permissions             # Public -> anyone; oth
 python manage.py mapaction_purge --emergency <code> [--apply]
 ```
 
+A CKAN package with no event group gets its emergency from the code at the start of its name (`2024-grd-001-ma018-v4`), else from a GLIDE number used by exactly one known event; the rest are grouped per country as "maps without an emergency".
+
 ## Running the commands without shell access
 
 All seven commands are listed in `MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP`, so a GeoNode administrator can run them
