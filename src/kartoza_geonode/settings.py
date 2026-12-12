@@ -194,5 +194,5 @@ MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP = set(MANAGEMENT_COMMANDS_EXPOSED_OVER_HTT
 FACET_PROVIDERS = [
     {"class": "geonode.facets.providers.baseinfo.ResourceTypeFacetProvider"},
     {"class": "mapaction.facets.CountryFacetProvider", "config": {"order": 2, "type": "select"}},
-    {"class": "geonode.facets.providers.thesaurus.ThesaurusFacetProvider", "config": {"type": "select"}},
+    {"class": "mapaction.facets.ThesaurusFacetProvider", "config": {"type": "select"}},
 ]
