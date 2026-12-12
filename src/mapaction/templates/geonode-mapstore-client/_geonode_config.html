@@ -3,7 +3,7 @@
 <script>
 /*
  * MapAction: configure GeoNode's client for map products, without rebuilding it.
- *  - catalogue filters: Emergency, Hazard, Theme, Product type, Language (thesauri), Country, date, map area
+ *  - catalogue filters: Emergency, Country, the other thesauri (Hazard type, Theme, …), date, map area
  *  - details panel: a "Map" tab, "Downloads" (PDF, JPG, atlas sheets) and "Versions" (linked versions)
  *  - "New" menu: upload a map; nothing about datasets, maps, geostories or dashboards
  */
@@ -17,8 +17,9 @@ window.__GEONODE_CONFIG__.overrideLocalConfig = function(localConfig, _) {
             { id: 'favorite', labelId: 'gnhome.favorites', type: 'filter', disableIf: "{!state('user')}" }
         ], disableIf: "{!state('user')}" },
         { type: 'divider', disableIf: "{!state('user')}" },
-        { type: 'accordion', style: 'facet', facet: 'thesaurus' },
+        { type: 'accordion', style: 'facet', facet: 'thesaurus', include: ['mapaction-emergency'] },
         { type: 'select', facet: 'place' },
+        { type: 'accordion', style: 'facet', facet: 'thesaurus', exclude: ['mapaction-emergency'] },
         { type: 'date-range', filterKey: 'date', labelId: 'gnviewer.dateFilter' },
         { labelId: 'gnviewer.extent', type: 'extent' }
     ];
