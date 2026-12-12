@@ -16,7 +16,7 @@ newer one with a GeoNode `LinkedResource`.
 
 ## What it adds to the site
 
-- `/mapaction/emergencies/`: map and timeline of emergencies, each with its latest maps and downloads
+- `/mapaction/emergencies/` (Responses map): map and timeline of emergencies, each with its latest maps and downloads
 - `/mapaction/emergencies/<code>/upload/` and `/mapaction/upload/`: upload ArcGIS add-on product ZIPs
   (staff or users with `base.add_resourcebase`)
 - Catalogue filters for Emergency, Country, Hazard, Theme, Product type, and Language (thesauri + `FACET_PROVIDERS`)

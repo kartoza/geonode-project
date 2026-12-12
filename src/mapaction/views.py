@@ -36,7 +36,7 @@ def _median(values):
 
 def emergencies_data(user):
     """One row per emergency with maps this user can see: where (from its maps' extents, else its countries),
-    when (first and last map), how many maps, for the map and timeline on the Emergencies page."""
+    when (first and last map), how many maps, for the map and timeline on the Responses map page."""
     visible = _visible_ids(user)
     rows = (MapVersion.objects.filter(is_latest=True, resource__in=visible, series__emergency__isnull=False)
             .values_list("series__emergency_id", "map_created", "resource__ll_bbox_polygon"))
