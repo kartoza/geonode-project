@@ -4,7 +4,7 @@
 {% include "mapaction/_style.html" %}
 <div class="ma-page">
   <div class="ma-crumbs"><a href="{% url 'mapaction:emergencies' %}">Emergencies</a> / {{ emergency.title }}</div>
-  <div class="ma-head">
+  <div class="ma-head ma-emg-head">
     {% if emergency.image_url %}<img src="{{ emergency.image_url }}" alt="">{% endif %}
     <div style="flex:1;min-width:260px">
       <h1>{{ emergency.title }}</h1>
@@ -22,7 +22,8 @@
     </div>
   </div>
 
-  <ul class="ma-list">
+  <h2 class="ma-emg-maps">Maps in this emergency <span>({{ versions|length }})</span></h2>
+  <ul class="ma-list ma-emg-list">
   {% for v in versions %}
     {% with doc=v.resource %}
     <li class="ma-item">
