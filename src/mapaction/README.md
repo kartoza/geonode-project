@@ -19,7 +19,8 @@ newer one with a GeoNode `LinkedResource`.
 - `/mapaction/emergencies/`: map and timeline of emergencies, each with its latest maps and downloads
 - `/mapaction/emergencies/<code>/upload/` and `/mapaction/upload/`: upload ArcGIS add-on product ZIPs
   (staff or users with `base.add_resourcebase`)
-- Catalogue filters for Emergency, Country, Hazard, Theme, Product type, and Language (thesauri + `FACET_PROVIDERS`)
+- Catalogue filters for Emergency, Country, Hazard, Theme, Product type, and Language (thesauri + `FACET_PROVIDERS`);
+  counts skip superseded map versions, matching the resource list
 - Map, Downloads, and Versions tabs on the document page (via `_geonode_config.html` and a `mapaction`
   field on the v2 API)
 - MapAction header, footer, and colours. The app's `templates/geonode-mapstore-client/` replace the Kartoza
@@ -48,6 +49,7 @@ python manage.py mapaction_import_zip product.zip [--apply]
 python manage.py mapaction_apply_permissions             # Public -> anyone; others -> signed-in users
 python manage.py mapaction_purge --emergency <code> [--apply]
 python manage.py mapaction_fix_extents [--emergency <code>] [--apply]   # recompute extents of loaded maps, dry run without --apply
+python manage.py mapaction_thumbnails [document_id ...] [--apply]   # rebuild thumbnails to show the whole page
 ```
 
 ## Map extents
@@ -81,5 +83,6 @@ curl -u admin:<password> https://<site>/api/v2/management/jobs/<id>/status/
 ```
 
 Options go in `args` as on the command line, for example `{"args": ["--emergency", "<code>", "--apply"]}`.
-Paths (`--mirror`, the ZIP files) are paths inside the container. The import and purge commands stay a dry run
-until `--apply` is passed.
+Paths (`--mirror`, the ZIP files) are paths inside the container. The import, purge and thumbnail commands stay a dry run
+until `--apply` is passed. A long `mapaction_thumbnails` run can be split by passing document ids, for example
+`{"args": ["101", "102", "--apply"]}`.
