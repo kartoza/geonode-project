@@ -1,3 +1,5 @@
+import os
+import re
 from urllib.parse import quote
 
 from django.db.models import Count, Q
@@ -14,6 +16,8 @@ from . import extract, services
 from geonode.assets.utils import get_default_asset
 from geonode.security.utils import get_visible_resources
 from geonode.base.models import ResourceBase
+from geonode.documents.models import Document
+from geonode.documents.views import document_link as geonode_document_link
 
 from .models import Emergency, MapFile, MapVersion
 
@@ -120,6 +124,26 @@ def file_download(request, pk):
     if not mf.file:
         raise Http404
     return FileResponse(mf.file.open("rb"), as_attachment=True, filename=mf.filename)
+
+
+def download_filename(title, path):
+    """The resource title made safe as a filename (readable, not slugified), plus the stored file's extension."""
+    name = re.sub(r"\s*:\s+", " - ", title or "")
+    name = re.sub(r"[\\/:*?\"<>|\x00-\x1f]+", "-", name)
+    name = re.sub(r"\s+", " ", re.sub(r"-{2,}", "-", name)).strip(" .-")
+    return (name or "document") + os.path.splitext(path)[1]
+
+
+def document_link(request, docid):
+    # GeoNode serves /link inline with no filename, so browsers save it as "Link".
+    document = get_object_or_404(Document, pk=docid)
+    asset = get_default_asset(document)
+    location = getattr(asset, "location", None)
+    if (not request.user.has_perm("base.download_resourcebase", obj=document.get_self_resource())
+            or not location or not os.path.isfile(location[0])):
+        return geonode_document_link(request, docid)
+    filename = download_filename(document.title, location[0])
+    return FileResponse(open(location[0], "rb"), as_attachment=False, filename=filename)
 
 
 def can_upload(user):
