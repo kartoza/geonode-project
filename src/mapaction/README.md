@@ -47,11 +47,12 @@ python manage.py mapaction_import_ckan --mirror /path/to/ckan-mirror [--shard 1/
 python manage.py mapaction_import_zip product.zip [--apply]
 python manage.py mapaction_apply_permissions             # Public -> anyone; others -> signed-in users
 python manage.py mapaction_purge --emergency <code> [--apply]
+python manage.py mapaction_thumbnails [document_id ...] [--apply]   # rebuild thumbnails to show the whole page
 ```
 
 ## Running the commands without shell access
 
-All seven commands are listed in `MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP`, so a GeoNode administrator can run them
+All eight commands are listed in `MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP`, so a GeoNode administrator can run them
 through the management API instead of a shell in the container:
 
 ```bash
@@ -68,5 +69,6 @@ curl -u admin:<password> https://<site>/api/v2/management/jobs/<id>/status/
 ```
 
 Options go in `args` as on the command line, for example `{"args": ["--emergency", "<code>", "--apply"]}`.
-Paths (`--mirror`, the ZIP files) are paths inside the container. The import and purge commands stay a dry run
-until `--apply` is passed.
+Paths (`--mirror`, the ZIP files) are paths inside the container. The import, purge and thumbnail commands stay a dry run
+until `--apply` is passed. A long `mapaction_thumbnails` run can be split by passing document ids, for example
+`{"args": ["101", "102", "--apply"]}`.
