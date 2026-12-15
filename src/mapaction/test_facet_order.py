@@ -2,11 +2,11 @@ from datetime import datetime, timezone
 
 from django.test import TestCase
 
-from geonode.base.models import Thesaurus, ThesaurusKeyword
+from geonode.base.models import Region, Thesaurus, ThesaurusKeyword
 from geonode.documents.models import Document
 from geonode.people.models import Profile
 
-from .facets import ThesaurusFacetProvider
+from .facets import CountryFacetProvider, ThesaurusFacetProvider
 from .models import Emergency, MapSeries, MapVersion
 
 
@@ -69,3 +69,44 @@ class EmergencyFacetOrderTests(TestCase):
         ThesaurusFacetProvider.register(Registry(), type="select")
         self.assertEqual([type(p) for p in Registry.providers], [ThesaurusFacetProvider])
         self.assertEqual(Registry.providers[0].name, "mapaction-emergency")
+
+
+class AlphabeticalFacetOrderTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        owner = Profile.objects.create(username="owner")
+        hazard = Thesaurus.objects.create(identifier="mapaction-hazard", title="Hazard type", facet=True, order=3)
+        # Counts run opposite to the alphabet; "banana" and "Cherry" differ only by case from a naive sort
+        spec = [("Cherry", "Chile", 1), ("banana", "bolivia", 2), ("Apple", "Austria", 3), ("apricot", "Albania", 4)]
+        for i, (label, country, n) in enumerate(spec):
+            kw = ThesaurusKeyword.objects.create(thesaurus=hazard, alt_label=label)
+            region = Region.objects.create(code=f"R{i}", name=country)
+            for j in range(n):
+                doc = Document.objects.create(title=f"{label} {j}", owner=owner, uuid=f"{i}-{j}")
+                doc.tkeywords.add(kw)
+                doc.regions.add(region)
+        cls.all = Document.objects.all()
+        cls.hazard = ThesaurusFacetProvider("mapaction-hazard", "Hazard type", 3, {})
+        cls.country = CountryFacetProvider()
+
+    def labels(self, provider, **kw):
+        return [t["label"] for t in provider.get_facet_items(self.all, **kw)[1]]
+
+    def test_thesaurus_a_to_z_ignoring_case(self):
+        self.assertEqual(self.labels(self.hazard, end=10), ["Apple", "apricot", "banana", "Cherry"])
+
+    def test_country_a_to_z_ignoring_case(self):
+        self.assertEqual(self.labels(self.country, end=10), ["Albania", "Austria", "bolivia", "Chile"])
+
+    def test_paging_slices_after_sorting(self):
+        self.assertEqual(self.labels(self.hazard, start=1, end=3), ["apricot", "banana"])
+        self.assertEqual(self.labels(self.country, start=3, end=5), ["Chile"])
+
+    def test_counts_and_total_are_kept(self):
+        cnt, topics = self.hazard.get_facet_items(self.all, 0, 2)
+        self.assertEqual((cnt, [t["count"] for t in topics]), (4, [3, 4]))
+        self.assertEqual(self.country.get_facet_items(self.all, 0, 2)[0], 4)
+
+    def test_keys_still_apply(self):
+        key = ThesaurusKeyword.objects.get(alt_label="Cherry").id
+        self.assertEqual(self.labels(self.hazard, start=0, end=10, keys={key}), ["Cherry"])

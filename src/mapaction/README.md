@@ -20,7 +20,8 @@ newer one with a GeoNode `LinkedResource`.
 - `/mapaction/emergencies/<code>/upload/` and `/mapaction/upload/`: upload ArcGIS add-on product ZIPs
   (staff or users with `base.add_resourcebase`)
 - Catalogue filters for Emergency, Country, Hazard, Theme, Product type, and Language (thesauri + `FACET_PROVIDERS`)
-  (`mapaction/facets.py`: the Emergency list is newest first, by the date of the emergency's earliest map)
+  (`mapaction/facets.py`: the Emergency list is newest first, by the date of the emergency's earliest map;
+  Country, Hazard, Theme, Product type, and Language lists are A to Z)
 - Map, Downloads, and Versions tabs on the document page (via `_geonode_config.html` and a `mapaction`
   field on the v2 API)
 - MapAction header, footer, and colours. The app's `templates/geonode-mapstore-client/` replace the Kartoza
