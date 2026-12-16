@@ -23,7 +23,7 @@
   @media (max-width: 900px) { .ma-up { padding-left: 16px; padding-right: 16px; } }
 </style>
 <div class="ma-up">
-  <div class="ma-crumbs"><a href="{% url 'mapaction:emergencies' %}">Emergencies</a>{% if emergency %} / <a href="{{ emergency.get_absolute_url }}">{{ emergency.title }}</a>{% endif %} / Upload</div>
+  <div class="ma-crumbs"><a href="{% url 'mapaction:emergencies' %}">Responses map</a>{% if emergency %} / <a href="{{ emergency.get_absolute_url }}">{{ emergency.title }}</a>{% endif %} / Upload</div>
   <h1>Upload maps{% if emergency %} to {{ emergency.title }}{% endif %}</h1>
   <p>Upload the product ZIP exported by the ArcGIS add-on (PDF, JPG and XML; atlases with their sheets), or a ZIP of several.
      The XML decides the emergency, map number and version: the same version replaces the record, a higher version is added
