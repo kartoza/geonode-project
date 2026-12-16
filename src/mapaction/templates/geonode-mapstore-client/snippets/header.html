@@ -30,7 +30,23 @@
             if (topbar && mainHeader) {
                 topbar.style.top = mainHeader.clientHeight + 'px';
             }
+            const topbarH = topbar ? topbar.offsetHeight : 0;
+            document.documentElement.style.setProperty('--ma-chrome-h', ((mainHeader ? mainHeader.clientHeight : 0) + topbarH) + 'px');
         }
+        if (window.ResizeObserver) {
+            const observer = new ResizeObserver(resize);
+            if (mainHeader) observer.observe(mainHeader);
+            if (topbar) observer.observe(topbar);
+        }
+        // How much of the in-flow footer is on screen: the fixed filter panel ends above it instead of covering it.
+        function footerOverlap() {
+            const footer = document.querySelector('.ma-footer');
+            const overlap = footer ? Math.max(0, window.innerHeight - footer.getBoundingClientRect().top) : 0;
+            document.documentElement.style.setProperty('--ma-footer-overlap', overlap + 'px');
+        }
+        document.addEventListener('scroll', footerOverlap, true);
+        window.addEventListener('resize', footerOverlap);
+        window.addEventListener('DOMContentLoaded', footerOverlap);
         window.addEventListener('resize', resize);
         window.addEventListener('DOMContentLoaded', resize);
         resize();

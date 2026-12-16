@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Emergencies - MapAction{% endblock %}
+{% block title %}Responses map - MapAction{% endblock %}
 {% block extra_head %}
 {{ block.super }}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -44,7 +44,7 @@
 </style>
 
 <div class="ma-wide">
-  <h1 style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">Emergencies
+  <h1 style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">Responses map
     {% if can_upload %}<a href="{% url 'mapaction:upload' %}" style="font-size:14px;background:#E63B2E;color:#fff;padding:6px 14px;border-radius:4px;text-decoration:none">&#8679; Upload maps</a>{% endif %}</h1>
   <p class="ma-sub">Every MapAction response on the map. Move the time window to see the emergencies of a period, or press Play.</p>
 
