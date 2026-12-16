@@ -37,7 +37,7 @@ HIDE_SUPERSEDED = getattr(settings, "MAPACTION_HIDE_SUPERSEDED", True)
 
 THESAURI = {
     # identifier: (title, order, facet)  -- order places them in the catalogue's filter panel
-    "mapaction-emergency": ("Emergency", 1, True),
+    "mapaction-emergency": ("Response", 1, True),
     "mapaction-hazard": ("Hazard type", 3, True),
     "mapaction-theme": ("Theme", 4, True),
     "mapaction-product-type": ("Product type", 5, False),
