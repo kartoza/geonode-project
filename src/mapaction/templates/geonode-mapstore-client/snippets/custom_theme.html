@@ -42,6 +42,14 @@
     /* MapAction's footer, as on maps.mapaction.org: in the page flow, after the content (GeoNode fixes it to the window) */
     .msgapi .gn-footer.ma-footer { position: relative; display: block; background: #18448D; color: #fff;
         padding: 44px 16px 36px; text-align: left; font-size: 15px; line-height: 1.55; z-index: 1; }
+    /* The React app inside #ms-container is absolutely positioned, so the container needs its own height: the screen below
+       the header (--ma-chrome-h is set in header.html). The footer then follows it instead of squeezing it. */
+    .msgapi .gn-catalogue.gn-theme > #ms-container { flex: 1 0 0%; min-height: calc(100vh - var(--ma-chrome-h, 94px));
+        min-height: calc(100dvh - var(--ma-chrome-h, 94px)); }
+    .msgapi .gn-catalogue.gn-theme > .gn-main-header-placeholder, .msgapi .gn-catalogue.gn-theme > #gn-topbar { flex-shrink: 0; }
+    /* The filter panel is fixed and the client sets its inline bottom to the full footer height, which leaves it no
+       height on a phone. End it where the footer starts on screen instead (--ma-footer-overlap, set in header.html). */
+    .msgapi .gn-resources-panel-wrapper { bottom: var(--ma-footer-overlap, 0px) !important; }
     .ma-footer-inner { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 40px; }
     .msgapi .gn-footer.ma-footer h4 { color: #fff; font-size: 17px; font-weight: 700; margin: 0 0 14px; }
     .msgapi .gn-footer.ma-footer p { margin: 0 0 12px; }
