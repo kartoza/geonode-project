@@ -90,6 +90,7 @@ VIEW_AND_DOWNLOAD = ["view_resourcebase", "download_resourcebase"]
 
 def permission_spec(resource, is_public):
     """Agreed rule: Public -> anyone may view and download; anything else -> signed-in users only.
+    Until the record is published, nobody who is signed out may see it, whatever its access.
     GeoNode's expanded form (names, not ids), keeping the owner's and managers' existing rights."""
     from guardian.utils import get_anonymous_user
 
@@ -97,7 +98,7 @@ def permission_spec(resource, is_public):
     anonymous = get_anonymous_user()
     users = {u.username: sorted(p) for u, p in info.get("users", {}).items() if u != anonymous}
     groups = {"registered-members": VIEW_AND_DOWNLOAD}
-    if is_public:
+    if is_public and resource.is_published:
         groups["anonymous"] = VIEW_AND_DOWNLOAD
     return {"users": users, "groups": groups}
 
@@ -183,7 +184,7 @@ def fallback_extent(regions):
     return [float(min(x0)), float(min(y0)), float(max(x1)), float(max(y1))]
 
 
-def describe(doc: Document, product: Product, emergency, regions, owner):
+def describe(doc: Document, product: Product, emergency, regions, owner, is_published):
     doc.title = product.display_title[:255]
     doc.abstract = product.summary or product.title
     doc.date = product.created or now()
@@ -197,6 +198,7 @@ def describe(doc: Document, product: Product, emergency, regions, owner):
     doc.metadata_author = owner
     doc.poc = owner
     doc.advertised = True
+    doc.is_published = is_published
     bbox = product.bbox
     if not bbox:
         bbox = fallback_extent(regions)
@@ -237,8 +239,11 @@ def existing_version(product: Product):
                                      version=product.version).first()
 
 
-def publish(product: Product, loaded_by=None, dry_run=False):
-    """Create or replace one map version. Returns (MapVersion | None, action)."""
+def publish(product: Product, *, is_published, loaded_by=None, dry_run=False):
+    """Create or replace one map version. Returns (MapVersion | None, action).
+
+    is_published is the state the record ends up in. ZIP uploads pass False (a person checks the map, then ticks
+    "Is published"); the CKAN migration passes True (those maps are already public on maps.mapaction.org)."""
     primary = next((f for f in product.files if f.role == "pdf"), None) or next((f for f in product.files if f.role == "jpg"), None)
     if not primary:
         return None, "skip: no PDF or JPG"
@@ -271,11 +276,13 @@ def publish(product: Product, loaded_by=None, dry_run=False):
                 mv = existing
             else:
                 doc = Document.objects.create(owner=owner, title=product.display_title[:255], resource_type="document",
-                                              extension=primary_path.suffix.lstrip(".").lower(), abstract=product.summary or "")
+                                              extension=primary_path.suffix.lstrip(".").lower(), abstract=product.summary or "",
+                                              is_published=is_published, was_published=is_published)
                 create_asset_and_link(doc, owner, [str(primary_path)], clone_files=True)
                 mv = MapVersion(series=series, version=product.version, resource=doc.resourcebase_ptr)
 
-            describe(doc, product, emergency, regions, owner)
+            doc.loading_from_mapaction = True  # tells signals.py this save is the load itself
+            describe(doc, product, emergency, regions, owner, is_published)
             mv.product_type = product.product_type
             mv.map_created = product.created
             mv.metadata = product.metadata
@@ -310,15 +317,18 @@ def publish(product: Product, loaded_by=None, dry_run=False):
 
 
 def refresh_series(series: MapSeries):
-    """Latest version listed; older ones unlisted but reachable; each version linked to the one before."""
+    """Latest = the newest published version (the newest of all while none is published). It is the one listed;
+    older ones are unlisted but reachable. A version still waiting to be published stays listed so staff can find
+    it; signed-out visitors cannot see it (permissions). Each version is linked to the one before."""
     versions = list(series.versions.order_by("version").select_related("resource"))
     if not versions:
         return
-    latest = versions[-1]
+    latest = ([v for v in versions if v.resource.is_published] or versions)[-1]
     for v in versions:
         is_latest = v.pk == latest.pk
         if v.is_latest != is_latest:
             MapVersion.objects.filter(pk=v.pk).update(is_latest=is_latest)
-        ResourceBase.objects.filter(pk=v.resource_id).update(advertised=is_latest or not HIDE_SUPERSEDED)
+        listed = is_latest or not HIDE_SUPERSEDED or not v.resource.is_published
+        ResourceBase.objects.filter(pk=v.resource_id).update(advertised=listed)
     for older, newer in zip(versions, versions[1:]):
         LinkedResource.objects.get_or_create(source=newer.resource, target=older.resource, defaults={"internal": False})

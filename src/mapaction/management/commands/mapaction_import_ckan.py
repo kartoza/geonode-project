@@ -70,7 +70,7 @@ class Command(BaseCommand):
             if not any(g.get("type") == "event" for g in pkg.get("groups") or []):
                 no_group[p.emergency_match] += 1
             try:
-                mv, action = services.publish(p, loaded_by=loaded_by, dry_run=not o["apply"])
+                mv, action = services.publish(p, is_published=True, loaded_by=loaded_by, dry_run=not o["apply"])
             except Exception as e:  # report and carry on: one bad record must not stop a migration
                 mv, action = None, f"error: {e}"
             counts[action.split(":")[0]] = counts.get(action.split(":")[0], 0) + 1

@@ -172,7 +172,7 @@ def product_upload(request, code=None):
                     try:
                         p = extract.from_zip(name, members)
                         exists = services.existing_version(p)
-                        mv, action = services.publish(p, loaded_by=request.user, dry_run=check_only)
+                        mv, action = services.publish(p, is_published=False, loaded_by=request.user, dry_run=check_only)
                         if action.startswith("skip: no PDF"):
                             p.warnings.append("The ZIP has no PDF or JPG for this map (the XML names the PDF in pdffilename).")
                             action = "error"
@@ -182,7 +182,8 @@ def product_upload(request, code=None):
                         row.update(title=p.display_title, action=action, warnings=p.warnings,
                                    emergency=p.emergency_code, sheets=sum(1 for f in p.files if f.role == "sheet"),
                                    files=[f.filename for f in p.files if f.role != "thumbnail"],
-                                   public=p.is_public, record=mv.resource_id if mv else None)
+                                   public=p.is_public, record=mv.resource_id if mv else None,
+                                   unpublished=bool(mv) and not mv.resource.is_published)
                         if emergency and p.emergency_code != emergency.code:
                             row["warnings"] = [f"this ZIP belongs to {p.emergency_code or 'no emergency'}, not {emergency.code}"] + row["warnings"]
                     except Exception as e:  # report per product, keep going
