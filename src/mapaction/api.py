@@ -19,8 +19,13 @@ def mapaction_info(resource, request=None):
     latest_row = series.versions.filter(is_latest=True).first()
     latest_label = latest_row.label if latest_row else ""
     files = []
-    for f in mv.files_for_download():
-        title = f"{f.label}" + (f" ({_size(f.size)})" if f.size else "")
+    all_files = list(mv.files_for_download())
+    pages = mv.pages()
+    page_ids = {f.pk for f in pages}
+    named = [(f, f"Page {i} of {len(pages)}: {f.page_label}") for i, f in enumerate(pages, 1)]
+    named += [(f, f.label) for f in all_files if f.pk not in page_ids]
+    for f, label in named:
+        title = label + (f" ({_size(f.size)})" if f.size else "")
         if not mv.is_latest and latest_label:
             title += f": superseded by {latest_label}"
         item = {"title": title, "role": f.role,
@@ -55,6 +60,8 @@ def mapaction_info(resource, request=None):
         "emergency": {"code": em.code, "title": em.title, "hazard": em.hazard,
                       "url": reverse("mapaction:emergency", args=[em.code])} if em else None,
         "files": files,
+        "page_count": len(pages),
+        "pages_summary": f"{len(pages)} pages: {', '.join(f.page_label for f in pages)}. Choose a page in Downloads." if pages else "",
         "versions": versions,
         "versions_html": versions_html,
         "version_count": len(versions),

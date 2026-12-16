@@ -19,7 +19,7 @@ from geonode.base.models import ResourceBase
 from geonode.documents.models import Document
 from geonode.documents.views import document_link as geonode_document_link
 
-from .models import Emergency, MapFile, MapVersion
+from .models import Emergency, MapFile, MapVersion, page_set
 
 
 def _visible_ids(user):
@@ -99,6 +99,7 @@ def emergency_detail(request, code):
         mv.older = older.get(mv.series_id, [])
         files = list(mv.files_for_download())
         mv.primary = (next((f for f in files if f.role == "pdf"), None) or next((f for f in files if f.role == "jpg"), None))
+        mv.page_files = page_set(files, mv.product_type)
         mv.jpg = next((f for f in files if f.role == "jpg" and f is not mv.primary), None)
         mv.sheets = [f for f in files if f.role == "sheet"]
         mv.others = [f for f in files if f.role in ("zip", "other")]

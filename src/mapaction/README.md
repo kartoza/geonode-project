@@ -23,8 +23,10 @@ newer one with a GeoNode `LinkedResource`.
   counts skip superseded map versions, matching the resource list
   (`mapaction/facets.py`: the Emergency list is newest first, by the date of the emergency's earliest map;
   Country, Hazard, Theme, Product type, and Language lists are A to Z)
+  (a small script reloads the catalogue when the URL changes a filter, as the client then shows no labels)
 - Map, Downloads, and Versions tabs on the document page (via `_geonode_config.html` and a `mapaction`
-  field on the v2 API)
+  field on the v2 API). Map series list every page by name, on the document's Downloads tab and the
+  emergency page.
 - MapAction header, footer, and colours. The app's `templates/geonode-mapstore-client/` replace the Kartoza
   snippets with the same names (`apps.py` moves this app's templates first), so no Kartoza file is edited.
 
@@ -53,6 +55,8 @@ python manage.py mapaction_purge --emergency <code> [--apply]
 python manage.py mapaction_fix_extents [--emergency <code>] [--apply]   # recompute extents of loaded maps, dry run without --apply
 python manage.py mapaction_thumbnails [document_id ...] [--apply]   # rebuild thumbnails to show the whole page
 ```
+
+A CKAN package with no event group gets its emergency from the code at the start of its name (`2024-grd-001-ma018-v4`), else from a GLIDE number used by exactly one known event; the rest are grouped per country as "maps without an emergency".
 
 ## Map extents
 
