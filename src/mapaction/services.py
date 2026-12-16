@@ -25,7 +25,7 @@ from geonode.documents.models import Document
 from geonode.resource.manager import resource_manager
 from geonode.resource.utils import resourcebase_post_save
 
-from . import vocab
+from . import thumbnails, vocab
 from .extract import Product
 from .models import Emergency, MapFile, MapSeries, MapVersion
 
@@ -36,21 +36,21 @@ SERVICE_EMAIL = getattr(settings, "MAPACTION_CONTACT_EMAIL", "geonode@mapaction.
 HIDE_SUPERSEDED = getattr(settings, "MAPACTION_HIDE_SUPERSEDED", True)
 
 THESAURI = {
-    # identifier: (title, order)  -- order places them in the catalogue's filter panel
-    "mapaction-emergency": ("Response", 1),
-    "mapaction-hazard": ("Hazard type", 3),
-    "mapaction-theme": ("Theme", 4),
-    "mapaction-product-type": ("Product type", 5),
-    "mapaction-language": ("Language", 6),
+    # identifier: (title, order, facet)  -- order places them in the catalogue's filter panel
+    "mapaction-emergency": ("Response", 1, True),
+    "mapaction-hazard": ("Hazard type", 3, True),
+    "mapaction-theme": ("Theme", 4, True),
+    "mapaction-product-type": ("Product type", 5, False),
+    "mapaction-language": ("Language", 6, True),
 }
 
 
 # ---------------------------------------------------------------- vocabularies
 
 def thesaurus(identifier):
-    title, order = THESAURI[identifier]
+    title, order, facet = THESAURI[identifier]
     t, _ = Thesaurus.objects.get_or_create(identifier=identifier, defaults={
-        "title": title, "description": f"MapAction {title}", "facet": True, "order": order, "card_min": 0, "card_max": -1})
+        "title": title, "description": f"MapAction {title}", "facet": facet, "order": order, "card_min": 0, "card_max": -1})
     return t
 
 
@@ -171,6 +171,18 @@ def _sha256(path: Path):
 
 # ---------------------------------------------------------------- publish
 
+WORLD = [-180, -90, 180, 90]
+
+
+def fallback_extent(regions):
+    """Union [x0, y0, x1, y1] of the regions' boxes, or None when none of them has one."""
+    boxes = [(r.bbox_x0, r.bbox_y0, r.bbox_x1, r.bbox_y1) for r in regions if None not in (r.bbox_x0, r.bbox_y0, r.bbox_x1, r.bbox_y1)]
+    if not boxes:
+        return None
+    x0, y0, x1, y1 = zip(*boxes)
+    return [float(min(x0)), float(min(y0)), float(max(x1)), float(max(y1))]
+
+
 def describe(doc: Document, product: Product, emergency, regions, owner):
     doc.title = product.display_title[:255]
     doc.abstract = product.summary or product.title
@@ -185,8 +197,13 @@ def describe(doc: Document, product: Product, emergency, regions, owner):
     doc.metadata_author = owner
     doc.poc = owner
     doc.advertised = True
-    if product.bbox:
-        doc.set_bbox_polygon(product.bbox, "EPSG:4326")
+    bbox = product.bbox
+    if not bbox:
+        bbox = fallback_extent(regions)
+        if bbox:
+            product.warnings.append(f"no usable extent in the XML: using the extent of {', '.join(r.name for r in regions)}")
+    # always set, so a replaced version never keeps the extent of the old one
+    doc.set_bbox_polygon(bbox or WORLD, "EPSG:4326")
     doc.save()
     doc.regions.set(regions)
     kws = []
@@ -285,7 +302,7 @@ def publish(product: Product, loaded_by=None, dry_run=False):
         resourcebase_post_save(doc.get_real_instance())
         resource_manager.set_permissions(None, instance=doc, permissions=None, created=True)  # owner and defaults first
         apply_permissions(doc, product.is_public)
-        resource_manager.set_thumbnail(doc.uuid, instance=doc, overwrite=False)
+        thumbnails.set_full_thumbnail(doc, primary_path)
         refresh_series(series)
         return mv, action
     finally:

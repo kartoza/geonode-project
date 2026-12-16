@@ -36,15 +36,19 @@ class Command(BaseCommand):
         if not catalog.exists():
             raise CommandError(f"{catalog} not found")
         loaded_by = get_user_model().objects.filter(username=o["user"]).first() if o["user"] else None
-        pkgs = []
-        for line in catalog.open():
-            pkg = json.loads(line)
-            groups = {g.get("name") for g in pkg.get("groups") or []}
+        everything = [json.loads(line) for line in catalog.open()]
+        index = extract.emergency_index(everything)
+        pkgs, code_of = [], {}
+        for pkg in everything:
+            # The same resolution the import does, so selection and shards agree with where a map ends up
+            p = extract.from_ckan(pkg, root, index)
+            code_of[pkg["name"]] = p.emergency_code
+            groups = {g.get("name") for g in pkg.get("groups") or []} | {p.emergency_code}
             if o["package"] and pkg["name"] not in o["package"]:
                 continue
             if o["emergency"] and not groups.intersection(o["emergency"]):
                 continue
-            if o["no_emergency"] and any(g.get("type") == "event" for g in pkg.get("groups") or []):
+            if o["no_emergency"] and (any(g.get("type") == "event" for g in pkg.get("groups") or []) or p.emergency_match):
                 continue
             if o["map_number"]:
                 mn = next((str(e.get("value", "")).strip().upper() for e in pkg.get("extras") or [] if str(e.get("key", "")).strip() == "mapNumber"), "")
@@ -54,16 +58,17 @@ class Command(BaseCommand):
         if o["shard"]:
             i, n = (int(x) for x in o["shard"].split("/"))
             # Whole emergencies per shard, so every version of a map is loaded by one process, in order
-            key = lambda p: next((g["name"] for g in p.get("groups") or [] if g.get("type") == "event"), p["name"])
-            pkgs = [p for p in pkgs if zlib.crc32(key(p).encode()) % n == i]
+            pkgs = [p for p in pkgs if zlib.crc32(code_of[p["name"]].encode()) % n == i]
         # Versions in order, so each new one links to the one before
         pkgs.sort(key=lambda p: (p["name"].rsplit("-v", 1)[0], int(p.get("version") or 0) if str(p.get("version") or "0").isdigit() else 0))
         if o["limit"]:
             pkgs = pkgs[: o["limit"]]
 
-        rows, counts = [], {}
+        rows, counts, no_group = [], {}, {"name": 0, "glide": 0, "": 0}
         for pkg in pkgs:
-            p = extract.from_ckan(pkg, root)
+            p = extract.from_ckan(pkg, root, index)
+            if not any(g.get("type") == "event" for g in pkg.get("groups") or []):
+                no_group[p.emergency_match] += 1
             try:
                 mv, action = services.publish(p, loaded_by=loaded_by, dry_run=not o["apply"])
             except Exception as e:  # report and carry on: one bad record must not stop a migration
@@ -84,3 +89,5 @@ class Command(BaseCommand):
                 w.writerows(rows)
         self.stdout.write(f"\n{len(pkgs)} packages: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items()))
                           + ("" if o["apply"] else "  (dry run: nothing written)"))
+        self.stdout.write(f"{sum(no_group.values())} packages had no emergency group in CKAN: {no_group['name']} matched by name, "
+                          f"{no_group['glide']} by GLIDE, {no_group['']} remain without an emergency")

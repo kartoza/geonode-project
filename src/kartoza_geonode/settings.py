@@ -187,6 +187,8 @@ MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP = set(MANAGEMENT_COMMANDS_EXPOSED_OVER_HTT
     "mapaction_import_zip",
     "mapaction_apply_permissions",
     "mapaction_purge",
+    "mapaction_fix_extents",
+    "mapaction_thumbnails",
 }
 
 # Catalogue filters: MapAction's thesauri (Emergency, Hazard, Theme, Product type, Language) and Country.
@@ -194,5 +196,5 @@ MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP = set(MANAGEMENT_COMMANDS_EXPOSED_OVER_HTT
 FACET_PROVIDERS = [
     {"class": "geonode.facets.providers.baseinfo.ResourceTypeFacetProvider"},
     {"class": "mapaction.facets.CountryFacetProvider", "config": {"order": 2, "type": "select"}},
-    {"class": "geonode.facets.providers.thesaurus.ThesaurusFacetProvider", "config": {"type": "select"}},
+    {"class": "mapaction.facets.ThesaurusFacetProvider", "config": {"type": "select"}},
 ]

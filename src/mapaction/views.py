@@ -1,3 +1,5 @@
+import os
+import re
 from urllib.parse import quote
 
 from django.db.models import Count, Q
@@ -14,8 +16,10 @@ from . import extract, services
 from geonode.assets.utils import get_default_asset
 from geonode.security.utils import get_visible_resources
 from geonode.base.models import ResourceBase
+from geonode.documents.models import Document
+from geonode.documents.views import document_link as geonode_document_link
 
-from .models import Emergency, MapFile, MapVersion
+from .models import Emergency, MapFile, MapVersion, page_set
 
 
 def _visible_ids(user):
@@ -36,7 +40,7 @@ def _median(values):
 
 def emergencies_data(user):
     """One row per emergency with maps this user can see: where (from its maps' extents, else its countries),
-    when (first and last map), how many maps, for the map and timeline on the Emergencies page."""
+    when (first and last map), how many maps, for the map and timeline on the Responses map page."""
     visible = _visible_ids(user)
     rows = (MapVersion.objects.filter(is_latest=True, resource__in=visible, series__emergency__isnull=False)
             .values_list("series__emergency_id", "map_created", "resource__ll_bbox_polygon"))
@@ -95,6 +99,7 @@ def emergency_detail(request, code):
         mv.older = older.get(mv.series_id, [])
         files = list(mv.files_for_download())
         mv.primary = (next((f for f in files if f.role == "pdf"), None) or next((f for f in files if f.role == "jpg"), None))
+        mv.page_files = page_set(files, mv.product_type)
         mv.jpg = next((f for f in files if f.role == "jpg" and f is not mv.primary), None)
         mv.sheets = [f for f in files if f.role == "sheet"]
         mv.others = [f for f in files if f.role in ("zip", "other")]
@@ -120,6 +125,26 @@ def file_download(request, pk):
     if not mf.file:
         raise Http404
     return FileResponse(mf.file.open("rb"), as_attachment=True, filename=mf.filename)
+
+
+def download_filename(title, path):
+    """The resource title made safe as a filename (readable, not slugified), plus the stored file's extension."""
+    name = re.sub(r"\s*:\s+", " - ", title or "")
+    name = re.sub(r"[\\/:*?\"<>|\x00-\x1f]+", "-", name)
+    name = re.sub(r"\s+", " ", re.sub(r"-{2,}", "-", name)).strip(" .-")
+    return (name or "document") + os.path.splitext(path)[1]
+
+
+def document_link(request, docid):
+    # GeoNode serves /link inline with no filename, so browsers save it as "Link".
+    document = get_object_or_404(Document, pk=docid)
+    asset = get_default_asset(document)
+    location = getattr(asset, "location", None)
+    if (not request.user.has_perm("base.download_resourcebase", obj=document.get_self_resource())
+            or not location or not os.path.isfile(location[0])):
+        return geonode_document_link(request, docid)
+    filename = download_filename(document.title, location[0])
+    return FileResponse(open(location[0], "rb"), as_attachment=False, filename=filename)
 
 
 def can_upload(user):
