@@ -20,6 +20,22 @@
   .ma-res ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
   .ma-res .warn { color: #a4430b; }
   .ma-err { background: #fdecea; color: #a51d12; padding: 10px 14px; border-radius: 4px; }
+  .ma-up a { color: #18448D; }
+  .ma-up a:focus-visible, .ma-up summary:focus-visible { outline: 3px solid #E63B2E; outline-offset: 2px; }
+  .ma-up button:focus-visible { outline: 3px solid #18448D; outline-offset: 2px; }
+  .ma-up button, .ma-up .ma-opts label { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+  .ma-up input[type=checkbox] { width: 20px; height: 20px; cursor: pointer; }
+  .ma-up input[type=file], .ma-up label, .ma-up summary { cursor: pointer; }
+  .ma-up input[type=file] { max-width: 100%; }
+  .ma-guide { border: 1px solid #dfe3ea; border-radius: 6px; padding: 4px 18px 14px; margin: 28px 0; }
+  .ma-up section.ma-guide h2 { font-size: 20px; color: #18448D; margin: 14px 0 6px; }
+  .ma-up section.ma-guide h3 { font-size: 16px; color: #18448D; margin: 16px 0 4px; }
+  .ma-guide dl { margin: 6px 0; }
+  .ma-guide dt { font-weight: 700; font-family: monospace; font-size: 14px; margin-top: 8px; overflow-wrap: anywhere; }
+  .ma-guide dd { margin: 0 0 0 16px; font-size: 14px; }
+  .ma-guide pre { background: #f3f5f9; border: 1px solid #dfe3ea; border-radius: 4px; padding: 10px 12px; font-size: 13px; overflow-x: auto; max-width: 100%; }
+  .ma-guide summary { font-weight: 700; color: #18448D; min-height: 44px; display: flex; align-items: center; }
+  .ma-hint { font-size: 13px; margin: 6px 0 0; }
   @media (max-width: 900px) { .ma-up { padding-left: 16px; padding-right: 16px; } }
 </style>
 <div class="ma-up">
@@ -27,9 +43,10 @@
   <h1>Upload maps{% if emergency %} to {{ emergency.title }}{% endif %}</h1>
   <p>Upload the product ZIP exported by the ArcGIS add-on (PDF, JPG and XML; atlases with their sheets), or a ZIP of several.
      The XML decides the emergency, map number and version: the same version replaces the record, a higher version is added
-     and the previous one is kept but no longer listed. Maps marked <em>Public</em> are open to anyone; others to signed-in users.</p>
+     and the previous one is kept but no longer listed. Maps marked <em>Public</em> are open to anyone; others to signed-in users.
+     Not sure what the ZIP should contain? Read <a href="#zip-guide">what goes in the ZIP</a>.</p>
 
-  {% if error %}<p class="ma-err">{{ error }}</p>{% endif %}
+  {% if error %}<p class="ma-err">{{ error }} <a href="#zip-guide">What goes in the ZIP</a></p>{% endif %}
 
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
@@ -55,10 +72,70 @@
     {% if r.record %}<a href="/catalogue/#/document/{{ r.record }}" style="margin-left:8px">Open the map &rarr;</a>{% endif %}
     {% if r.files %}<div style="font-size:12px;color:#666;margin-top:6px">{{ r.files|join:" · " }}</div>{% endif %}
     {% if r.warnings %}<ul>{% for w in r.warnings %}<li class="warn">{{ w }}</li>{% endfor %}</ul>{% endif %}
+    {% if r.action == 'error' %}<p class="ma-hint"><a href="#zip-guide">What goes in the ZIP</a></p>{% endif %}
   </div>
   {% endfor %}
   {% if check_only %}<p>Happy with this? Choose the same ZIP again, untick <em>Check only</em> and upload.</p>{% endif %}
   {% endif %}
+
+  <section class="ma-guide" id="zip-guide" aria-labelledby="zip-guide-title" tabindex="-1">
+    <h2 id="zip-guide-title">What goes in the ZIP</h2>
+    <p>One map product is one ZIP. It needs the XML file and a PDF. You can also send one ZIP that holds several product ZIPs.</p>
+
+    <h3>Files in a product ZIP</h3>
+<pre>MA1234-v1.zip
+  MA1234-v1.xml                     required: the metadata
+  MA1234-v1.pdf                     the map, named in pdffilename
+  MA1234-v1.jpg                     optional preview image
+  MA1234-v1-mapbook-A1-300dpi.pdf   atlas sheet, one per sheet
+  MA1234-v1-mapbook-A2-300dpi.pdf</pre>
+    <ul>
+      <li>Keep the file names the ArcGIS add-on gives them. A PDF named like <code>-mapbook-&lt;label&gt;-&lt;dpi&gt;dpi.pdf</code> is listed as an atlas sheet called <code>&lt;label&gt;</code>.</li>
+      <li>No PDF? A JPG is used as the map instead.</li>
+      <li>A <code>thumbnail.png</code> is ignored: the thumbnail is made from the PDF.</li>
+      <li>Folders inside the ZIP are fine. Only the file names count.</li>
+      <li>A ZIP of product ZIPs holds the product ZIPs directly, with no XML of its own.</li>
+    </ul>
+
+    <h3>What the XML decides</h3>
+    <p>The XML root is <code>&lt;mapdoc&gt;</code> and the fields sit in one <code>&lt;mapdata&gt;</code> element. Without <code>&lt;mapdata&gt;</code> the product is rejected.</p>
+    <dl>
+      <dt>operationID</dt><dd>The emergency code, for example <code>2026-mdg-001</code>. The emergency is created if it does not exist yet.</dd>
+      <dt>mapNumber, versionNumber</dt><dd>Together with the emergency they identify the map. The same version is replaced, a higher one is added. A missing version counts as 1.</dd>
+      <dt>title, summary</dt><dd>Shown in the catalogue.</dd>
+      <dt>access</dt><dd><code>Public</code> opens the map to anyone. Any other value, or none, makes it visible to signed-in users only.</dd>
+      <dt>pdffilename</dt><dd>Name of the main PDF.</dd>
+      <dt>glideno</dt><dd>GLIDE number of the disaster, for example <code>FL-2026-000123-MDG</code>. It sets the hazard.</dd>
+      <dt>xmin, xmax, ymin, ymax, proj</dt><dd>Map extent. Degrees, or UTM metres when <code>proj</code> names a zone such as <code>UTM_Zone_38S</code>. If it cannot be used, the upload warns you.</dd>
+      <dt>createdate</dt><dd>Map date, as <code>2026-03-14</code> or <code>14/03/2026</code>. <code>createtime</code> and <code>timezone</code> are optional.</dd>
+      <dt>themes / theme</dt><dd>One <code>&lt;theme&gt;</code> per product theme. Hazard words are left out.</dd>
+      <dt>language-iso2</dt><dd>Language, for example <code>en</code>.</dd>
+      <dt>Optional</dt><dd><code>countries</code>, <code>location</code>, <code>scale</code>, <code>papersize</code>, <code>datasource</code>, <code>donor</code>, <code>product-type</code> (mapsheet, atlas, mapbook or mapseries).</dd>
+    </dl>
+
+    <details>
+      <summary>Example XML (invented values, for layout only)</summary>
+<pre>&lt;mapdoc&gt;
+  &lt;mapdata&gt;
+    &lt;operationID&gt;2026-xyz-001&lt;/operationID&gt;
+    &lt;mapNumber&gt;MA9999&lt;/mapNumber&gt;
+    &lt;versionNumber&gt;1&lt;/versionNumber&gt;
+    &lt;title&gt;Example map title&lt;/title&gt;
+    &lt;summary&gt;One or two sentences about the map.&lt;/summary&gt;
+    &lt;access&gt;Public&lt;/access&gt;
+    &lt;pdffilename&gt;MA9999-v1.pdf&lt;/pdffilename&gt;
+    &lt;glideno&gt;FL-2026-000000-XYZ&lt;/glideno&gt;
+    &lt;xmin&gt;30.0&lt;/xmin&gt;&lt;xmax&gt;31.0&lt;/xmax&gt;
+    &lt;ymin&gt;-2.0&lt;/ymin&gt;&lt;ymax&gt;-1.0&lt;/ymax&gt;
+    &lt;proj&gt;WGS 1984&lt;/proj&gt;
+    &lt;createdate&gt;2026-03-14&lt;/createdate&gt;
+    &lt;language-iso2&gt;en&lt;/language-iso2&gt;
+    &lt;themes&gt;&lt;theme&gt;Situation and Damage&lt;/theme&gt;&lt;/themes&gt;
+  &lt;/mapdata&gt;
+&lt;/mapdoc&gt;</pre>
+    </details>
+    <p>Use <em>Check only</em> first: it reads the ZIP and reports what would happen, without publishing.</p>
+  </section>
 </div>
 <script>
   (function () {
