@@ -21,6 +21,7 @@ newer one with a GeoNode `LinkedResource`.
   (staff or users with `base.add_resourcebase`)
 - Catalogue filters for Emergency, Country, Hazard, Theme, Product type, and Language (thesauri + `FACET_PROVIDERS`);
   counts skip superseded map versions, matching the resource list
+  (a small script reloads the catalogue when the URL changes a filter, as the client then shows no labels)
 - Map, Downloads, and Versions tabs on the document page (via `_geonode_config.html` and a `mapaction`
   field on the v2 API). Map series list every page by name, on the document's Downloads tab and the
   emergency page.
