@@ -7,11 +7,48 @@ Every listed record in GeoNode is still a plain Document, so permissions, search
 ISO/CSW and the REST API keep working. These tables add what GeoNode has no notion of: the map
 across its versions, which version is current, and the set of files that make up one version.
 """
+import os
+import re
+from pathlib import Path
+
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
 
 from geonode.base.models import ResourceBase, Region, ThesaurusKeyword
+
+_SEPARATORS = "_-. "
+
+
+def page_labels(filenames):
+    """Short names for the pages of a map series: what is left once the shared prefix and suffix are cut."""
+    stems = [Path(n).stem for n in filenames]
+    plain = [s.replace("_", " ").strip() for s in stems]
+    if len(stems) < 2:
+        return plain
+    prefix = os.path.commonprefix(stems)
+    cut = max((prefix.rfind(c) for c in _SEPARATORS), default=-1) + 1  # never split a word
+    rest = [s[cut:] for s in stems]
+    suffix = os.path.commonprefix([r[::-1] for r in rest])[::-1]
+    at = min((suffix.find(c) for c in _SEPARATORS if c in suffix), default=len(suffix))
+    rest = [r[:len(r) - len(suffix) + at] for r in rest]
+    rest = [re.sub(r"^ddp(?=[_\-. ]|$)", "", r, flags=re.I) for r in rest]
+    labels = [r.replace("_", " ").strip(_SEPARATORS) for r in rest]
+    return [label or fallback for label, fallback in zip(labels, plain)]
+
+
+def page_set(files, product_type):
+    """The pages of a map series (primary first, then its sheets), or [] for anything else, atlases included."""
+    primary = next((f for f in files if f.is_primary and f.role in (MapFile.PDF, MapFile.JPG)), None)
+    sheets = [f for f in files if f.role == MapFile.SHEET]
+    if not primary or not sheets:
+        return []
+    if product_type != "mapseries" and any(f.label != Path(f.filename).stem for f in sheets):
+        return []
+    pages = [primary] + sheets
+    for f, label in zip(pages, page_labels([f.filename for f in pages])):
+        f.page_label = label
+    return pages
 
 
 class Emergency(models.Model):
@@ -94,6 +131,9 @@ class MapVersion(models.Model):
 
     def files_for_download(self):
         return self.files.exclude(role=MapFile.THUMBNAIL).order_by("order", "id")
+
+    def pages(self):
+        return page_set(list(self.files_for_download()), self.product_type)
 
 
 class MapFile(models.Model):
