@@ -19,6 +19,7 @@
   .ma-act.done { background: #18448D; color: #fff; }
   .ma-res ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
   .ma-res .warn { color: #a4430b; }
+  .ma-res .ma-unpub { margin: 8px 0 0; font-size: 13px; color: #18448D; background: #eef3fb; padding: 8px 10px; border-radius: 4px; }
   .ma-err { background: #fdecea; color: #a51d12; padding: 10px 14px; border-radius: 4px; }
   @media (max-width: 900px) { .ma-up { padding-left: 16px; padding-right: 16px; } }
 </style>
@@ -53,6 +54,7 @@
     {% if r.public is not None %}<span class="ma-pill">{% if r.public %}Public{% else %}Signed-in users only{% endif %}</span>{% endif %}
     {% if r.sheets %}<span class="ma-pill">{{ r.sheets }} sheets</span>{% endif %}
     {% if r.record %}<a href="/catalogue/#/document/{{ r.record }}" style="margin-left:8px">Open the map &rarr;</a>{% endif %}
+    {% if r.unpublished %}<p class="ma-unpub"><strong>Not published yet.</strong> Only signed-in users can see this map. Once you have checked it, open the map, choose <em>Edit</em> then <em>Edit Metadata</em>, tick <em>Is Published</em> on the <em>Settings</em> tab and click <em>Update</em>.</p>{% endif %}
     {% if r.files %}<div style="font-size:12px;color:#666;margin-top:6px">{{ r.files|join:" · " }}</div>{% endif %}
     {% if r.warnings %}<ul>{% for w in r.warnings %}<li class="warn">{{ w }}</li>{% endfor %}</ul>{% endif %}
   </div>

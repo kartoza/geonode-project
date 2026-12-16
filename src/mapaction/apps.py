@@ -13,7 +13,7 @@ class MapActionConfig(AppConfig):
     def ready(self):
         from django.conf import settings
 
-        from . import api
+        from . import api, signals
 
         # MapAction's geonode-mapstore-client snippets (navbar, footer, theme, catalogue config) replace the
         # Kartoza defaults. kartoza_geonode puts its own templates first in DIRS when it starts; this app is
@@ -24,3 +24,4 @@ class MapActionConfig(AppConfig):
         dirs.insert(0, TEMPLATES_DIR)
 
         api.install()
+        signals.connect()

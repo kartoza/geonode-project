@@ -36,7 +36,7 @@ class Command(BaseCommand):
             for name, members in read_products(path):
                 try:
                     p = extract.from_zip(name, members)
-                    mv, action = services.publish(p, loaded_by=loaded_by, dry_run=not o["apply"])
+                    mv, action = services.publish(p, is_published=False, loaded_by=loaded_by, dry_run=not o["apply"])
                 except Exception as e:
                     self.stdout.write(f"error        {name}: {e}")
                     continue
