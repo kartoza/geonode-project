@@ -177,6 +177,9 @@ MAPACTION_CONTACT_EMAIL = os.getenv("MAPACTION_CONTACT_EMAIL", "geonode@mapactio
 # Agreed 5 Nov / 17 Nov: older versions stay reachable by link but are not listed
 MAPACTION_HIDE_SUPERSEDED = ast.literal_eval(os.getenv("MAPACTION_HIDE_SUPERSEDED", "True"))
 
+# MapAction staff create accounts in the Django admin, so self sign-up is closed by default
+ACCOUNT_OPEN_SIGNUP = ast.literal_eval(os.getenv("ACCOUNT_OPEN_SIGNUP", "False"))
+
 # MapAction's administrators run these through GeoNode's management API
 # (/api/v2/management/commands/), since the containers have no shell access.
 MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP = set(MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP) | {
