@@ -122,28 +122,40 @@ def extent(md):
 
 # ---------------------------------------------------------------- dates
 
-def created_at(md):
-    d, t, tz = vocab.clean(md.get("createdate")), vocab.clean(md.get("createtime")), vocab.clean(md.get("timezone"))
-    if not d:
-        return None
+def _parse_day(d):
     d = d.split(" ")[0] if re.match(r"^\d{4}-\d{2}-\d{2} ", d) else d
+    d = d.split("T")[0] if re.match(r"^\d{4}-\d{2}-\d{2}T", d) else d
     for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d/%m/%Y %H:%M", "%Y/%m/%d"):
         try:
-            day = dt.datetime.strptime(d, fmt)
-            break
+            return dt.datetime.strptime(d, fmt)
         except ValueError:
             continue
-    else:
-        return None
-    m = re.match(r"^(\d{1,2}):(\d{2})", t)
-    if m:
-        day = day.replace(hour=int(m[1]), minute=int(m[2]))
-    offset = dt.timezone.utc
-    m = re.match(r"^UTC\s*([+-])(\d{1,2}):?(\d{2})?$", tz)
-    if m:
-        delta = dt.timedelta(hours=int(m[2]), minutes=int(m[3] or 0))
-        offset = dt.timezone(delta if m[1] == "+" else -delta)
-    return day.replace(tzinfo=offset)
+    return None
+
+
+def created_at(md):
+    """When the map was made. Many CKAN records carry createdate '0000-00-00', so the order is: createdate (+ createtime
+    and timezone), the extras field `date` (dd/mm/yyyy HH:MM), then CKAN's own metadata_created (kept in md by from_ckan)."""
+    day = _parse_day(vocab.clean(md.get("createdate")))
+    if day:
+        t, tz = vocab.clean(md.get("createtime")), vocab.clean(md.get("timezone"))
+        m = re.match(r"^(\d{1,2}):(\d{2})", t)
+        if m:
+            day = day.replace(hour=int(m[1]), minute=int(m[2]))
+        offset = dt.timezone.utc
+        m = re.match(r"^UTC\s*([+-])(\d{1,2}):?(\d{2})?$", tz)
+        if m:
+            delta = dt.timedelta(hours=int(m[2]), minutes=int(m[3] or 0))
+            offset = dt.timezone(delta if m[1] == "+" else -delta)
+        return day.replace(tzinfo=offset)
+    for key in ("date", "metadata_created"):
+        raw = vocab.clean(md.get(key))
+        day = _parse_day(raw)
+        if day:
+            if key == "metadata_created" and re.match(r"^\d{4}-\d{2}-\d{2}T(\d{2}):(\d{2})", raw):
+                day = dt.datetime.fromisoformat(raw[:19])
+            return day.replace(tzinfo=dt.timezone.utc)
+    return None
 
 
 # ---------------------------------------------------------------- files
@@ -262,6 +274,8 @@ def _resolve_emergency(pkg, glide, index):
 
 def from_ckan(pkg: dict, mirror_root: pathlib.Path, index: dict | None = None) -> Product:
     md = _norm_extras(pkg.get("extras"))
+    if pkg.get("metadata_created"):
+        md["metadata_created"] = pkg["metadata_created"]
     events = [g for g in pkg.get("groups") or [] if g.get("type") == "event"]
     ev = events[0] if events else {}
     p = Product(source="ckan", source_id=pkg["name"], source_url=f"https://maps.mapaction.org/dataset/{pkg['name']}",

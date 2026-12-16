@@ -54,6 +54,7 @@ python manage.py mapaction_import_zip product.zip [--apply]
 python manage.py mapaction_apply_permissions             # Public -> anyone; others -> signed-in users
 python manage.py mapaction_purge --emergency <code> [--apply]
 python manage.py mapaction_fix_extents [--emergency <code>] [--apply]   # recompute extents of loaded maps, dry run without --apply
+python manage.py mapaction_fix_dates [--mirror <ckan-mirror>] [--emergency <code>] [--apply]   # date maps with no createdate from `date` or CKAN's metadata_created instead of the load day
 python manage.py mapaction_thumbnails [document_id ...] [--apply]   # rebuild thumbnails to show the whole page
 ```
 
@@ -73,7 +74,7 @@ every map whose extent changes (old, new, and which source) and only saves them 
 
 ## Running the commands without shell access
 
-All eight commands are listed in `MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP`, so a GeoNode administrator can run them
+All ten commands are listed in `MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP`, so a GeoNode administrator can run them
 through the management API instead of a shell in the container:
 
 ```bash
