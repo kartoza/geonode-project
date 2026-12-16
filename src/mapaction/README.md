@@ -53,6 +53,8 @@ python manage.py mapaction_fix_extents [--emergency <code>] [--apply]   # recomp
 python manage.py mapaction_thumbnails [document_id ...] [--apply]   # rebuild thumbnails to show the whole page
 ```
 
+A CKAN package with no event group gets its emergency from the code at the start of its name (`2024-grd-001-ma018-v4`), else from a GLIDE number used by exactly one known event; the rest are grouped per country as "maps without an emergency".
+
 ## Map extents
 
 The catalogue's extent filter matches the extent of each document, set at load time from the first source that works:
