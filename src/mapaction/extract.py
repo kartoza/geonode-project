@@ -106,14 +106,16 @@ def extent(md):
         return None, "empty extent"
     proj = vocab.clean(md.get("proj"))
     m = re.search(r"UTM[_ ]Zone[_ ](\d+)\s*([NS])", proj, re.I) or re.search(r"UTM\s*(\d+)\s*([NS])", proj, re.I)
-    if m:
+    degrees = abs(x0) <= 180 and abs(x1) <= 180 and abs(y0) <= 90 and abs(y1) <= 90
+    # CKAN often labels degrees with a UTM projection, while real UTM eastings are hundreds of thousands of metres
+    if m and not degrees:
         pts = [utm_to_lonlat(x, y, int(m[1]), m[2].upper() == "N") for x in (x0, x1) for y in (y0, y1)]
         lons, lats = zip(*pts)
         x0, x1, y0, y1 = min(lons), max(lons), min(lats), max(lats)
     elif re.search(r"web[_ ]?mercator|pseudo[_ -]?mercator|3857|900913|102100", proj, re.I):
         x0, y0 = mercator_to_lonlat(x0, y0)
         x1, y1 = mercator_to_lonlat(x1, y1)
-    elif not (abs(x0) <= 180 and abs(x1) <= 180 and abs(y0) <= 90 and abs(y1) <= 90):
+    elif not degrees:
         return None, f"projection not understood: {proj or 'empty'}"
     if not (-180 <= x0 and x1 <= 180 and -90 <= y0 and y1 <= 90):
         return None, "extent outside the world"
