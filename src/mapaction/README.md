@@ -66,11 +66,15 @@ The catalogue's extent filter matches the extent of each document, set at load t
 
 1. The `xmin/xmax/ymin/ymax` fields of the product XML. Degrees are taken as they are; UTM ("UTM Zone 36 S") and
    Web Mercator corners are converted to longitude/latitude. Any other projection is not understood and is skipped.
+   Many CKAN records label degrees with a UTM projection; when all four values fit degrees they are read as degrees.
+   An XML extent that does not overlap the extent of the map's countries is dropped in favour of the countries' extent,
+   but only when the map has countries with a box.
 2. The combined extent of the map's countries (GeoNode regions), with a warning in the load report.
 3. The whole world, as a last resort. It is always written, so a new version never keeps the extent of the one it replaces.
 
 `mapaction_fix_extents` redoes this for maps already loaded, from the XML fields kept in each version's metadata. It lists
-every map whose extent changes (old, new, and which source) and only saves them with `--apply`.
+every map whose extent changes (old, new, and which source: xml, countries or world) and only saves them with `--apply`.
+It also catches maps loaded earlier with a point extent from UTM-labelled degrees.
 
 ## Running the commands without shell access
 

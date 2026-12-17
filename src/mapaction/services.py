@@ -184,6 +184,15 @@ def fallback_extent(regions):
     return [float(min(x0)), float(min(y0)), float(max(x1)), float(max(y1))]
 
 
+def pick_extent(xml_bbox, regions):
+    """(bbox, source) with source xml, countries or world. An XML extent that misses the map's countries is dropped."""
+    countries = fallback_extent(regions)
+    if xml_bbox and (not countries or (xml_bbox[0] <= countries[2] and countries[0] <= xml_bbox[2]
+                                       and xml_bbox[1] <= countries[3] and countries[1] <= xml_bbox[3])):
+        return xml_bbox, "xml"
+    return (countries, "countries") if countries else (WORLD, "world")
+
+
 def describe(doc: Document, product: Product, emergency, regions, owner, is_published):
     doc.title = product.display_title[:255]
     doc.abstract = product.summary or product.title
@@ -199,13 +208,14 @@ def describe(doc: Document, product: Product, emergency, regions, owner, is_publ
     doc.poc = owner
     doc.advertised = True
     doc.is_published = is_published
-    bbox = product.bbox
-    if not bbox:
-        bbox = fallback_extent(regions)
-        if bbox:
-            product.warnings.append(f"no usable extent in the XML: using the extent of {', '.join(r.name for r in regions)}")
+    bbox, source = pick_extent(product.bbox, regions)
+    names = ", ".join(r.name for r in regions)
+    if source == "countries" and product.bbox:
+        product.warnings.append(f"extent in the XML {product.bbox} does not overlap {names}: using the extent of {names}")
+    elif source == "countries":
+        product.warnings.append(f"no usable extent in the XML: using the extent of {names}")
     # always set, so a replaced version never keeps the extent of the old one
-    doc.set_bbox_polygon(bbox or WORLD, "EPSG:4326")
+    doc.set_bbox_polygon(bbox, "EPSG:4326")
     doc.save()
     doc.regions.set(regions)
     kws = []

@@ -1,4 +1,5 @@
-"""Recompute the extent of loaded maps: from the XML fields, else from their countries, else the whole world. Dry run unless --apply.
+"""Recompute the extent of loaded maps: from the XML fields unless they miss the map's countries, else from the countries, else the whole world.
+Also fixes maps loaded with a point extent from UTM-labelled degrees. Dry run unless --apply.
 
   mapaction_fix_extents [--emergency 2026-mdg-001] [--apply]
 """
@@ -23,12 +24,7 @@ class Command(BaseCommand):
         for mv in qs.iterator():
             total += 1
             doc = mv.resource
-            new, _ = extract.extent(mv.metadata)
-            source = "xml"
-            if not new:
-                new, source = services.fallback_extent(doc.regions.all()), "countries"
-            if not new:
-                new, source = services.WORLD, "world"
+            new, source = services.pick_extent(extract.extent(mv.metadata)[0], doc.regions.all())
             old = [round(v, 5) for v in doc.ll_bbox_polygon.extent] if doc.ll_bbox_polygon else None
             if old == [round(float(v), 5) for v in new]:
                 continue
