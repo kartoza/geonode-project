@@ -1,6 +1,6 @@
 """Give loaded maps without a usable createdate the date of the map instead of the day they were loaded. Dry run unless --apply.
 
-The date comes from the fields kept in each version's metadata (createdate, then `date`, then CKAN's metadata_created).
+The date comes from the fields kept in each version's metadata (createdate, then `date`, `Created`, then CKAN's metadata_created).
 Versions loaded before metadata_created was kept can read it from the CKAN mirror with --mirror.
 
   mapaction_fix_dates [--mirror data/ckan] [--emergency 2026-mdg-001] [--apply]
@@ -45,6 +45,8 @@ class Command(BaseCommand):
                 md["metadata_created"] = created[mv.source_id]
             new = extract.created_at(md)
             if not new:
+                self.stdout.write(f"{mv.resource.title} (document {mv.resource_id}, {mv.source_id}): "
+                                  f"no date found, still {mv.resource.date:%Y-%m-%d}")
                 continue
             changed += 1
             self.stdout.write(f"{mv.resource.title}: {mv.resource.date:%Y-%m-%d} -> {new:%Y-%m-%d}")

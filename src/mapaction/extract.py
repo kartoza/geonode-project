@@ -125,7 +125,7 @@ def extent(md):
 def _parse_day(d):
     d = d.split(" ")[0] if re.match(r"^\d{4}-\d{2}-\d{2} ", d) else d
     d = d.split("T")[0] if re.match(r"^\d{4}-\d{2}-\d{2}T", d) else d
-    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d/%m/%Y %H:%M", "%Y/%m/%d"):
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d/%m/%Y %H:%M", "%Y/%m/%d", "%d %b %Y"):
         try:
             return dt.datetime.strptime(d, fmt)
         except ValueError:
@@ -135,7 +135,7 @@ def _parse_day(d):
 
 def created_at(md):
     """When the map was made. Many CKAN records carry createdate '0000-00-00', so the order is: createdate (+ createtime
-    and timezone), the extras field `date` (dd/mm/yyyy HH:MM), then CKAN's own metadata_created (kept in md by from_ckan)."""
+    and timezone), then the extras fields `date` and `Created`, then CKAN's metadata_created (kept in md by from_ckan)."""
     day = _parse_day(vocab.clean(md.get("createdate")))
     if day:
         t, tz = vocab.clean(md.get("createtime")), vocab.clean(md.get("timezone"))
@@ -148,7 +148,7 @@ def created_at(md):
             delta = dt.timedelta(hours=int(m[2]), minutes=int(m[3] or 0))
             offset = dt.timezone(delta if m[1] == "+" else -delta)
         return day.replace(tzinfo=offset)
-    for key in ("date", "metadata_created"):
+    for key in ("date", "Created", "metadata_created"):
         raw = vocab.clean(md.get(key))
         day = _parse_day(raw)
         if day:
