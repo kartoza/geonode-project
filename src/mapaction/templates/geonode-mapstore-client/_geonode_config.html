@@ -110,4 +110,41 @@ window.__GEONODE_CONFIG__.overrideLocalConfig = function(localConfig, _) {
     });
 })();
 </script>
+<script>
+// The client frames a PDF as a blob: URL, which Chrome names by its UUID, so frame the document link instead
+// A HEAD response stands in for the client's fetch, so a large PDF is not downloaded twice
+(function() {
+    var nativeFetch = window.fetch, pdfUrl = null;
+    var isDocumentLink = function(href) {
+        var url = new URL(href, location.href);
+        return url.origin === location.origin && /^\/documents\/\d+\/link\/?$/.test(url.pathname);
+    };
+    window.fetch = function(input) {
+        if (arguments.length !== 1 || typeof input !== 'string' || !isDocumentLink(input)) {
+            return nativeFetch.apply(window, arguments);
+        }
+        var download = function() { return nativeFetch.call(window, input); };
+        // A link from an earlier document must not be framed for this one
+        pdfUrl = null;
+        return nativeFetch.call(window, input, { method: 'HEAD' }).then(function(response) {
+            var type = response.headers.get('content-type') || '';
+            if (!response.ok || type.indexOf('application/pdf') !== 0) { return download(); }
+            pdfUrl = input;
+            return response;
+        }, download);
+    };
+    var useLink = function(frame) {
+        if (pdfUrl && (frame.getAttribute('src') || '').indexOf('blob:') === 0) { frame.src = pdfUrl; }
+    };
+    new MutationObserver(function(mutations) {
+        mutations.forEach(function(mutation) {
+            mutation.addedNodes.forEach(function(node) {
+                if (node.nodeType !== 1) { return; }
+                if (node.matches('iframe.gn-pdf-viewer')) { useLink(node); }
+                node.querySelectorAll('iframe.gn-pdf-viewer').forEach(useLink);
+            });
+        });
+    }).observe(document, { childList: true, subtree: true });
+})();
+</script>
 {% endblock %}
