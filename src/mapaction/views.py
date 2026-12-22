@@ -185,7 +185,7 @@ def product_upload(request, code=None):
                                    public=p.is_public, record=mv.resource_id if mv else None,
                                    unpublished=bool(mv) and not mv.resource.is_published)
                         if emergency and p.emergency_code != emergency.code:
-                            row["warnings"] = [f"this ZIP belongs to {p.emergency_code or 'no emergency'}, not {emergency.code}"] + row["warnings"]
+                            row["warnings"] = [f"this ZIP belongs to {p.emergency_code or 'no response'}, not {emergency.code}"] + row["warnings"]
                     except Exception as e:  # report per product, keep going
                         if isinstance(e, ET.ParseError):
                             e = f"the XML file is not well-formed ({e})"
