@@ -1,0 +1,40 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<ul class="grp-horizontal-list">
+  <li><a href="{% url 'admin:index' %}">Home</a></li>
+  <li><a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a></li>
+  <li><a href="{% url 'admin:mapaction_emergency_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+  <li>{{ title }}</li>
+</ul>
+{% endblock %}
+{% block content %}
+<div class="g-d-c"><div class="g-d-12">
+  <div class="grp-rte"><p>Fills the missing title, description and icon of existing emergencies from a CKAN event list. Values already entered are kept, and no emergency is added or removed.</p></div>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <fieldset class="module grp-module">
+      <div class="form-row grp-row{% if form.file.errors %} grp-errors{% endif %}">
+        <div class="l-2c-fluid l-d-4">
+          <div class="c-1">{{ form.file.label_tag }}</div>
+          <div class="c-2">
+            {{ form.file }}
+            {{ form.file.errors }}
+            <p class="grp-help">The file is read once and not stored. After a preview, choose it again to update.</p>
+          </div>
+        </div>
+      </div>
+    </fieldset>
+    <div class="grp-module grp-submit-row">
+      <ul>
+        <li><input type="submit" name="preview" value="Preview"></li>
+        <li><input type="submit" name="apply" value="Update" class="grp-default"></li>
+      </ul>
+    </div>
+  </form>
+  {% if summary %}
+  <div class="grp-module">
+    <h2 role="status">{% if applied %}Done{% else %}Preview, nothing saved{% endif %}: {{ summary }}</h2>
+    {% for line in lines %}<div class="grp-row">{{ line }}</div>{% endfor %}
+  </div>
+  {% endif %}
+</div></div>
+{% endblock %}

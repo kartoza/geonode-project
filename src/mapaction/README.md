@@ -55,8 +55,21 @@ python manage.py mapaction_apply_permissions             # Public -> anyone; oth
 python manage.py mapaction_purge --emergency <code> [--apply]
 python manage.py mapaction_fix_extents [--emergency <code>] [--apply]   # recompute extents of loaded maps, dry run without --apply
 python manage.py mapaction_fix_dates [--mirror <ckan-mirror>] [--emergency <code>] [--apply]   # date maps with no createdate from `date`, `Created` or CKAN's metadata_created instead of the load day
+python manage.py mapaction_fix_emergencies events.json [--emergency <code>] [--apply]   # fill missing emergency titles, descriptions and icons from a CKAN event list
 python manage.py mapaction_thumbnails [document_id ...] [--apply]   # rebuild thumbnails to show the whole page
 ```
+
+Product ZIPs carry only the emergency code, so an emergency first created by a ZIP shows its code as the title. To fix
+that without a shell, open Emergencies > **Update CKAN events** in the admin and upload the event list as JSON. Preview
+lists the changes, Update saves them, and values staff have entered are kept. The file is not stored. It holds a list of
+events, or the CKAN answer that contains one:
+
+```json
+[{"name": "<emergency code>", "title": "...", "description": "...", "image_display_url": "https://..."}]
+```
+
+CKAN serves it from `/api/3/action/group_list?type=event&all_fields=true`, 25 events at a time (`&offset=25`, ...). Upload
+the pages one by one or join them into one list.
 
 A CKAN package with no event group gets its emergency from the code at the start of its name (`2024-grd-001-ma018-v4`), else from a GLIDE number used by exactly one known event; the rest are grouped per country as "maps without an emergency".
 
@@ -74,7 +87,7 @@ every map whose extent changes (old, new, and which source) and only saves them 
 
 ## Running the commands without shell access
 
-All ten commands are listed in `MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP`, so a GeoNode administrator can run them
+All commands above except `mapaction_fix_emergencies` (use its admin page) are listed in `MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP`, so a GeoNode administrator can run them
 through the management API instead of a shell in the container:
 
 ```bash

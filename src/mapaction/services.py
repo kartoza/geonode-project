@@ -126,16 +126,29 @@ def regions_for(product: Product):
     return found
 
 
+def fill_emergency(em, **values):
+    """Set title, description, image_url and glide where the emergency lacks them; returns the names set. Does not save."""
+    filled = []
+    for attr, value in values.items():
+        current = getattr(em, attr)
+        if attr == "title" and current == em.code:  # a load that knew only the code used it as the title
+            current = ""
+            value = "" if value == em.code else value
+        if value and not current:
+            setattr(em, attr, value)
+            filled.append(attr)
+    return filled
+
+
 def get_emergency(product: Product, regions):
     if not product.emergency_code:
         return None
     em, _ = Emergency.objects.get_or_create(code=product.emergency_code, defaults={"title": product.emergency_title or product.emergency_code})
-    changed = False
-    for attr, value in (("title", product.emergency_title), ("description", product.emergency_description),
-                        ("image_url", product.emergency_image), ("glide", product.glide)):
-        if value and not getattr(em, attr):
-            setattr(em, attr, value)
-            changed = True
+    filled = fill_emergency(em, title=product.emergency_title, description=product.emergency_description,
+                            image_url=product.emergency_image, glide=product.glide)
+    changed = bool(filled)
+    if "title" in filled and em.keyword_id:
+        term("mapaction-emergency", em.code, em.title)
     if not em.hazard and em.glide:
         em.hazard, changed = vocab.hazard(em.glide), True
     if not em.source_url and product.source == "ckan":

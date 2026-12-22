@@ -1,0 +1,5 @@
+{% extends "admin/change_list.html" %}
+{% block object-tools-items %}
+  {% if can_update and not is_popup %}<li><a href="{% url 'admin:mapaction_emergency_update_ckan_events' %}">Update CKAN events</a></li>{% endif %}
+  {{ block.super }}
+{% endblock %}
