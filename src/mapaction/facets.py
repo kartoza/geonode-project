@@ -30,7 +30,7 @@ def a_to_z(topic):
 
 
 class ThesaurusFacetProvider(GeoNodeThesaurusFacetProvider):
-    """GeoNode's thesaurus filters: Emergency newest first, every other one A to Z."""
+    """GeoNode's thesaurus filters: Response (emergencies) newest first, every other one A to Z."""
 
     def get_facet_items(self, queryset, start=0, end=DEFAULT_FACET_PAGE_SIZE, **kwargs):
         result = super().get_facet_items(queryset, 0, None, **kwargs)

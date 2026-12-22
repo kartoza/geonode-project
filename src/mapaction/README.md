@@ -20,9 +20,9 @@ newer one with a GeoNode `LinkedResource`.
 - `/mapaction/emergencies/<code>/upload/` and `/mapaction/upload/`: upload ArcGIS add-on product ZIPs
   (staff or users with `base.add_resourcebase`). The page explains the ZIP and XML fields (`#zip-guide`) and is
   the target of the catalogue's "New" button (set in `_geonode_config.html`)
-- Catalogue filters for Emergency, Country, Hazard, Theme, Product type, and Language (thesauri + `FACET_PROVIDERS`);
+- Catalogue filters for Response, Country, Hazard, Theme, Product type, and Language (thesauri + `FACET_PROVIDERS`);
   counts skip superseded map versions, matching the resource list
-  (`mapaction/facets.py`: the Emergency list is newest first, by the date of the emergency's earliest map;
+  (`mapaction/facets.py`: the Response list is newest first, by the date of the emergency's earliest map;
   Country, Hazard, Theme, Product type, and Language lists are A to Z)
   (a small script reloads the catalogue when the URL changes a filter, as the client then shows no labels)
 - Map, Downloads, and Versions tabs on the document page (via `_geonode_config.html` and a `mapaction`
