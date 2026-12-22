@@ -168,3 +168,37 @@ TEMPLATES[0]['OPTIONS']['context_processors'] += [
     "kartoza_geonode.middleware.project_version",
     "kartoza_geonode.middleware.site_preferences",
 ]
+
+# ---------------------------------------------------------------- MapAction
+INSTALLED_APPS += ("mapaction",)
+
+MAPACTION_SERVICE_USERNAME = os.getenv("MAPACTION_SERVICE_USERNAME", "mapaction")
+MAPACTION_CONTACT_EMAIL = os.getenv("MAPACTION_CONTACT_EMAIL", "geonode@mapaction.org")
+# Agreed 5 Nov / 17 Nov: older versions stay reachable by link but are not listed
+MAPACTION_HIDE_SUPERSEDED = ast.literal_eval(os.getenv("MAPACTION_HIDE_SUPERSEDED", "True"))
+
+# MapAction staff create accounts in the Django admin, so self sign-up is closed by default
+ACCOUNT_OPEN_SIGNUP = ast.literal_eval(os.getenv("ACCOUNT_OPEN_SIGNUP", "False"))
+
+# MapAction's administrators run these through GeoNode's management API
+# (/api/v2/management/commands/), since the containers have no shell access.
+MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP = set(MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP) | {
+    "mapaction_setup",
+    "mapaction_theme",
+    "mapaction_sync_emergencies",
+    "mapaction_import_ckan",
+    "mapaction_import_zip",
+    "mapaction_apply_permissions",
+    "mapaction_purge",
+    "mapaction_fix_extents",
+    "mapaction_fix_dates",
+    "mapaction_thumbnails",
+}
+
+# Catalogue filters: MapAction's thesauri (Response, Hazard, Theme, Product type, Language) and Country.
+# Owner, group, category and free keyword filters are not used by MapAction.
+FACET_PROVIDERS = [
+    {"class": "geonode.facets.providers.baseinfo.ResourceTypeFacetProvider"},
+    {"class": "mapaction.facets.CountryFacetProvider", "config": {"order": 2, "type": "select"}},
+    {"class": "mapaction.facets.ThesaurusFacetProvider", "config": {"type": "select"}},
+]
