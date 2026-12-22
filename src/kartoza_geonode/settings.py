@@ -195,7 +195,7 @@ MANAGEMENT_COMMANDS_EXPOSED_OVER_HTTP = set(MANAGEMENT_COMMANDS_EXPOSED_OVER_HTT
     "mapaction_thumbnails",
 }
 
-# Catalogue filters: MapAction's thesauri (Emergency, Hazard, Theme, Product type, Language) and Country.
+# Catalogue filters: MapAction's thesauri (Response, Hazard, Theme, Product type, Language) and Country.
 # Owner, group, category and free keyword filters are not used by MapAction.
 FACET_PROVIDERS = [
     {"class": "geonode.facets.providers.baseinfo.ResourceTypeFacetProvider"},
