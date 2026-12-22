@@ -29,6 +29,22 @@ class CreatedAtTests(SimpleTestCase):
         md = {"createdate": "", "metadata_created": "2016-07-04T15:23:25.045361"}
         self.assertEqual(extract.created_at(md), dt.datetime(2016, 7, 4, 15, 23, 25, tzinfo=UTC))
 
+    def test_created_extra_in_iso_form(self):
+        md = {"Created": "2020-02-07"}
+        self.assertEqual(extract.created_at(md), dt.datetime(2020, 2, 7, tzinfo=UTC))
+
+    def test_created_extra_with_month_name(self):
+        md = {"Created": "19 Nov 2018"}
+        self.assertEqual(extract.created_at(md), dt.datetime(2018, 11, 19, tzinfo=UTC))
+
+    def test_date_field_wins_over_created(self):
+        md = {"date": "14/12/2013 00:00", "Created": "2020-02-07"}
+        self.assertEqual(extract.created_at(md), dt.datetime(2013, 12, 14, tzinfo=UTC))
+
+    def test_created_wins_over_metadata_created(self):
+        md = {"Created": "2020-03-11", "metadata_created": "2016-07-04T15:23:25.045361"}
+        self.assertEqual(extract.created_at(md), dt.datetime(2020, 3, 11, tzinfo=UTC))
+
     def test_nothing_usable(self):
         self.assertIsNone(extract.created_at({"createdate": "0000-00-00", "date": "n/a"}))
 
@@ -74,6 +90,22 @@ class FixDatesCommandTests(TestCase):
         mv = MapVersion.objects.get(pk=mv.pk)
         self.assertEqual(mv.resource.date, dt.datetime(2016, 7, 4, 15, 23, 25, tzinfo=UTC))
         self.assertEqual(mv.metadata["metadata_created"], "2016-07-04T15:23:25.045361")
+
+    def test_redates_from_created_without_mirror(self):
+        mv = self.make({"Created": "2020-02-07"})
+        call_command("mapaction_fix_dates", "--apply", stdout=io.StringIO())
+        mv = MapVersion.objects.get(pk=mv.pk)
+        self.assertEqual(mv.resource.date, dt.datetime(2020, 2, 7, tzinfo=UTC))
+
+    def test_names_a_map_left_without_a_date(self):
+        mv = self.make({"createdate": "0000-00-00"})
+        out = io.StringIO()
+        call_command("mapaction_fix_dates", "--apply", stdout=out)
+        self.assertIn(f"224-3195 (document {mv.resource_id}, 224-3195): no date found, still 2026-12-01", out.getvalue())
+        self.assertIn("0 of 1", out.getvalue())
+        mv = MapVersion.objects.get(pk=mv.pk)
+        self.assertIsNone(mv.map_created)
+        self.assertEqual(mv.resource.date, dt.datetime(2026, 12, 1, tzinfo=UTC))
 
     def test_maps_with_their_own_date_are_left_alone(self):
         mv = self.make({"createdate": "2022-03-24"}, map_created=dt.datetime(2022, 3, 24, tzinfo=UTC))
