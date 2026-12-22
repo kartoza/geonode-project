@@ -2,7 +2,6 @@ import os
 import re
 from urllib.parse import quote
 
-from django.conf import settings
 from django.db.models import Count, Q
 from guardian.utils import get_anonymous_user
 from django.http import FileResponse, Http404, HttpResponseRedirect
@@ -146,11 +145,7 @@ def document_link(request, docid):
             or not location or not os.path.isfile(location[0])):
         return geonode_document_link(request, docid)
     filename = download_filename(document.title, location[0])
-    response = FileResponse(open(location[0], "rb"), as_attachment=False, filename=filename)
-    # The viewer frames this URL itself, which GeoNode's default of DENY would block
-    if settings.X_FRAME_OPTIONS == "DENY":
-        response["X-Frame-Options"] = "SAMEORIGIN"
-    return response
+    return FileResponse(open(location[0], "rb"), as_attachment=False, filename=filename)
 
 
 def can_upload(user):

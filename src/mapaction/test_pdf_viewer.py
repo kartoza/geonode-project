@@ -3,7 +3,7 @@ import tempfile
 
 from django.contrib.auth import get_user_model
 from django.template.loader import get_template
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import RequestFactory, TestCase
 from django_user_agents.utils import get_user_agent
 
 from geonode.assets.utils import create_asset_and_link
@@ -55,13 +55,6 @@ class DocumentLinkTests(TestCase):
         r = self.call(doc=self.make_document("Inondation à Léogâne"))
         self.assertEqual(r["Content-Disposition"],
                          "inline; filename*=utf-8''Inondation%20%C3%A0%20L%C3%A9og%C3%A2ne.pdf")
-
-    def test_frame_options(self):
-        with override_settings(X_FRAME_OPTIONS="DENY"):
-            for method in ("get", "head"):
-                self.assertEqual(self.call(method)["X-Frame-Options"], "SAMEORIGIN")
-        with override_settings(X_FRAME_OPTIONS="SAMEORIGIN"):
-            self.assertFalse(self.call().has_header("X-Frame-Options"))
 
     def test_no_download_permission(self):
         stranger = get_user_model().objects.create_user("ma-stranger", password="x")
