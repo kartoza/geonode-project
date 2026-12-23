@@ -89,8 +89,32 @@ class PickExtentTests(SimpleTestCase):
         self.assertEqual(services.pick_extent(box, [self.paraguay]), ([-62.65, -27.6, -54.25, -19.29], "countries"))
 
     def test_fiji_keeps_xml(self):
+        # GeoNode's Fiji box crosses the antimeridian, so the world-wide band from the XML stays
         box, _ = extract.extent({"xmin": "-180", "xmax": "180", "ymin": "-19.56", "ymax": "-15.82", "proj": "UTM"})
-        self.assertEqual(services.pick_extent(box, [region(176.8, -20.7, 180, -12.4)]), (box, "xml"))
+        self.assertEqual(services.pick_extent(box, [region(174.866196, -21.01712, -178.203156, -12.46622)]), (box, "xml"))
+
+    def test_world_xml_replaced_by_madagascar(self):
+        box, _ = extract.extent({"xmin": "-180", "xmax": "180", "ymin": "-89", "ymax": "85.65"})
+        madagascar = region(43.19138, -25.60894, 50.483799, -11.94543)
+        self.assertEqual(services.pick_extent(box, [madagascar]), ([43.19138, -25.60894, 50.483799, -11.94543], "countries"))
+
+    def test_world_xml_replaced_by_venezuela(self):
+        venezuela = region(-73.374313, 0.74368, -59.803768, 12.2019)
+        self.assertEqual(services.pick_extent([-180.0, -89.0, 180.0, 85.65], [venezuela]),
+                         ([-73.374313, 0.74368, -59.803768, 12.2019], "countries"))
+
+    def test_world_xml_without_regions(self):
+        xml = [-180.0, -89.0, 180.0, 85.65]
+        self.assertEqual(services.pick_extent(xml, []), (xml, "xml"))
+
+    def test_world_xml_with_global_region(self):
+        xml = [-180.0, -89.0, 180.0, 85.65]
+        self.assertEqual(services.pick_extent(xml, [region(-180, -90, 180, 90)]), (xml, "xml"))
+
+    def test_large_regional_xml_kept(self):
+        # Southern Africa overview: wide, but within the rule's limits
+        xml = [10.0, -35.0, 41.0, -8.0]
+        self.assertEqual(services.pick_extent(xml, [region(16.4, -34.8, 32.9, -22.1)]), (xml, "xml"))
 
     def test_overlapping_xml(self):
         xml = [-60.0, -25.0, -50.0, -20.0]

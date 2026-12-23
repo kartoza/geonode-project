@@ -184,9 +184,21 @@ def fallback_extent(regions):
     return [float(min(x0)), float(min(y0)), float(max(x1)), float(max(y1))]
 
 
+def near_world(bbox):
+    """True for a box wider than half the world or taller than half of it: no single country is that big."""
+    return bbox[2] - bbox[0] > 180 or bbox[3] - bbox[1] > 90
+
+
 def pick_extent(xml_bbox, regions):
-    """(bbox, source) with source xml, countries or world. An XML extent that misses the map's countries is dropped."""
+    """(bbox, source) with source xml, countries or world.
+
+    An XML extent is dropped for the countries' extent when it misses them or covers about the whole world.
+    """
     countries = fallback_extent(regions)
+    # x0 > x1 is a country across the antimeridian (Fiji): GeoNode cannot draw that box, so keep the XML
+    usable = countries and countries[0] <= countries[2] and not near_world(countries)
+    if xml_bbox and usable and near_world(xml_bbox):
+        return countries, "countries"
     if xml_bbox and (not countries or (xml_bbox[0] <= countries[2] and countries[0] <= xml_bbox[2]
                                        and xml_bbox[1] <= countries[3] and countries[1] <= xml_bbox[3])):
         return xml_bbox, "xml"
@@ -210,7 +222,9 @@ def describe(doc: Document, product: Product, emergency, regions, owner, is_publ
     doc.is_published = is_published
     bbox, source = pick_extent(product.bbox, regions)
     names = ", ".join(r.name for r in regions)
-    if source == "countries" and product.bbox:
+    if source == "countries" and product.bbox and near_world(product.bbox):
+        product.warnings.append(f"extent in the XML {product.bbox} covers about the whole world: using the extent of {names}")
+    elif source == "countries" and product.bbox:
         product.warnings.append(f"extent in the XML {product.bbox} does not overlap {names}: using the extent of {names}")
     elif source == "countries":
         product.warnings.append(f"no usable extent in the XML: using the extent of {names}")
