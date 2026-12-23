@@ -24,7 +24,8 @@ newer one with a GeoNode `LinkedResource`.
   counts skip superseded map versions, matching the resource list
   (`mapaction/facets.py`: the Response list is newest first, by the date of the emergency's earliest map;
   Country, Hazard, Theme, Product type, and Language lists are A to Z)
-  (a small script reloads the catalogue when the URL changes a filter, as the client then shows no labels)
+  (a small script reloads the catalogue when the URL changes a filter other than the map extent, as the client
+  then shows no labels)
 - Map, Downloads, and Versions tabs on the document page (via `_geonode_config.html` and a `mapaction`
   field on the v2 API). Map series list every page by name, on the document's Downloads tab and the
   emergency page.
