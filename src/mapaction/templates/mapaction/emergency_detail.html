@@ -22,7 +22,7 @@
     </div>
   </div>
 
-  <h2 class="ma-emg-maps">Maps in this emergency <span>({{ versions|length }})</span></h2>
+  <h2 class="ma-emg-maps">Maps in this response <span>({{ versions|length }})</span></h2>
   <ul class="ma-list ma-emg-list">
   {% for v in versions %}
     {% with doc=v.resource %}
@@ -57,7 +57,7 @@
     </li>
     {% endwith %}
   {% empty %}
-    <li>No maps you can see for this emergency.</li>
+    <li>No maps you can see for this response.</li>
   {% endfor %}
   </ul>
 </div>

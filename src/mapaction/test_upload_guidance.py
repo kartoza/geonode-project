@@ -6,6 +6,7 @@ from django_user_agents.utils import get_user_agent
 from django.test import RequestFactory, TestCase
 
 from . import views
+from .models import Emergency
 
 
 def make_zip(files):
@@ -23,16 +24,16 @@ class UploadGuidanceTests(TestCase):
     def setUp(self):
         self.staff = get_user_model().objects.create_user("ma-staff", password="x", is_staff=True)
 
-    def call(self, request):
+    def call(self, request, code=None):
         request.user = self.staff
         request.user_agent = get_user_agent(request)
-        r = views.product_upload(request)
+        r = views.product_upload(request, code)
         return r
 
-    def post(self, files, name="p.zip"):
+    def post(self, files, name="p.zip", code=None):
         f = make_zip(files)
         f.name = name
-        return self.call(RequestFactory().post(self.url, {"zip": f, "check_only": "1"}))
+        return self.call(RequestFactory().post(self.url, {"zip": f, "check_only": "1"}), code)
 
     def test_guidance_renders(self):
         r = self.call(RequestFactory().get(self.url))
@@ -60,3 +61,16 @@ class UploadGuidanceTests(TestCase):
         r = self.post({"a.xml": xml})
         self.assertContains(r, "no PDF or JPG")
         self.assertContains(r, 'href="#zip-guide"')
+
+    def test_guidance_says_response(self):
+        r = self.call(RequestFactory().get(self.url))
+        self.assertContains(r, "The XML decides the response, map number and version")
+        self.assertContains(r, "The response code, for example")
+        self.assertNotContains(r, "the emergency")
+        self.assertNotContains(r, "The emergency")
+
+    def test_zip_without_response_code(self):
+        Emergency.objects.create(code="2026-xyz-001", title="Test response")
+        xml = "<mapdoc><mapdata><mapNumber>MA1</mapNumber></mapdata></mapdoc>"
+        r = self.post({"a.xml": xml, "a.pdf": b"x"}, code="2026-xyz-001")
+        self.assertContains(r, "this ZIP belongs to no response, not 2026-xyz-001")

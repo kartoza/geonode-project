@@ -46,9 +46,9 @@
 <div class="ma-wide">
   <h1 style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">Responses map
     {% if can_upload %}<a href="{% url 'mapaction:upload' %}" style="font-size:14px;background:#E63B2E;color:#fff;padding:6px 14px;border-radius:4px;text-decoration:none">&#8679; Upload maps</a>{% endif %}</h1>
-  <p class="ma-sub">Every MapAction response on the map. Move the time window to see the emergencies of a period, or press Play.</p>
+  <p class="ma-sub">Every MapAction response on the map. Move the time window to see the responses of a period, or press Play.</p>
 
-  <div id="ma-map" role="region" aria-label="Map of emergencies"></div>
+  <div id="ma-map" role="region" aria-label="Map of responses"></div>
 
   <div class="ma-tl">
     <div class="ma-tl-head">
@@ -71,7 +71,7 @@
   </div>
 
   <div class="ma-tools">
-    <input id="ma-q" type="search" placeholder="Filter by country, hazard or name…" aria-label="Filter emergencies">
+    <input id="ma-q" type="search" placeholder="Filter by country, hazard or name…" aria-label="Filter responses">
   </div>
   <div class="ma-grid" id="ma-cards"></div>
 </div>
@@ -244,7 +244,7 @@
     document.getElementById('ma-range').textContent = all ? 'All years' :
       (state.from === state.to ? fmt(state.from) : fmt(state.from) + ' – ' + fmt(state.to));
     win.setAttribute('aria-valuetext', document.getElementById('ma-range').textContent);
-    document.getElementById('ma-count').textContent = shown.length + ' emergencies · ' + maps + ' maps';
+    document.getElementById('ma-count').textContent = shown.length + ' responses · ' + maps + ' maps';
     document.getElementById('ma-cards').innerHTML = shown.map(function (e) {
       return '<a class="ma-card' + (e.current ? ' current' : '') + '" href="' + esc(e.url) + '">' +
         (e.image ? '<img src="' + esc(e.image) + '" alt="" loading="lazy">' : '') +
@@ -252,7 +252,7 @@
         (e.hazard ? ' · ' + esc(e.hazard) : '') + '</span>' +
         (e.start ? '<span class="ma-when">' + esc(e.start === e.end || !e.end ? e.start : e.start + ' → ' + e.end) + '</span>' : '') +
         '</div></a>';
-    }).join('') || '<p>No emergencies in this period.</p>';
+    }).join('') || '<p>No responses in this period.</p>';
   }
   render();
 })();

@@ -43,7 +43,7 @@
   <div class="ma-crumbs"><a href="{% url 'mapaction:emergencies' %}">Responses map</a>{% if emergency %} / <a href="{{ emergency.get_absolute_url }}">{{ emergency.title }}</a>{% endif %} / Upload</div>
   <h1>Upload maps{% if emergency %} to {{ emergency.title }}{% endif %}</h1>
   <p>Upload the product ZIP exported by the ArcGIS add-on (PDF, JPG and XML; atlases with their sheets), or a ZIP of several.
-     The XML decides the emergency, map number and version: the same version replaces the record, a higher version is added
+     The XML decides the response, map number and version: the same version replaces the record, a higher version is added
      and the previous one is kept but no longer listed. Maps marked <em>Public</em> are open to anyone; others to signed-in users.
      Not sure what the ZIP should contain? Read <a href="#zip-guide">what goes in the ZIP</a>.</p>
 
@@ -102,8 +102,8 @@
     <h3>What the XML decides</h3>
     <p>The XML root is <code>&lt;mapdoc&gt;</code> and the fields sit in one <code>&lt;mapdata&gt;</code> element. Without <code>&lt;mapdata&gt;</code> the product is rejected.</p>
     <dl>
-      <dt>operationID</dt><dd>The emergency code, for example <code>2026-mdg-001</code>. The emergency is created if it does not exist yet.</dd>
-      <dt>mapNumber, versionNumber</dt><dd>Together with the emergency they identify the map. The same version is replaced, a higher one is added. A missing version counts as 1.</dd>
+      <dt>operationID</dt><dd>The response code, for example <code>2026-mdg-001</code>. The response is created if it does not exist yet.</dd>
+      <dt>mapNumber, versionNumber</dt><dd>Together with the response they identify the map. The same version is replaced, a higher one is added. A missing version counts as 1.</dd>
       <dt>title, summary</dt><dd>Shown in the catalogue.</dd>
       <dt>access</dt><dd><code>Public</code> opens the map to anyone. Any other value, or none, makes it visible to signed-in users only.</dd>
       <dt>pdffilename</dt><dd>Name of the main PDF.</dd>
