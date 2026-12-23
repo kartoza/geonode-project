@@ -88,12 +88,13 @@ window.__GEONODE_CONFIG__.overrideLocalConfig = function(localConfig, _) {
 </script>
 <script>
 // The client fetches labels only for facets it already knows, so filter changes from the URL leave the panel blank
+// extent has no facet label, and reloading for it closed the panel while the Extent map was zoomed or panned
 (function() {
     if (location.pathname.indexOf('/catalogue/') !== 0) { return; }
     var isSearch = function() { return /^#?\/?((search|all)\/?)?$/.test(location.hash.split('?')[0]); };
     var filterPart = function() {
         var q = location.hash.split('?')[1] || '';
-        return Array.from(new URLSearchParams(q)).filter(function(kv) { return ['sort', 'page', 'd'].indexOf(kv[0]) < 0; })
+        return Array.from(new URLSearchParams(q)).filter(function(kv) { return ['sort', 'page', 'd', 'extent'].indexOf(kv[0]) < 0; })
             .map(function(kv) { return kv.join('='); }).sort().join('&');
     };
     var last = isSearch() ? filterPart() : null, panelTime = 0;
